@@ -51,7 +51,7 @@ never silently.
 
 ## `doc/` layout
 
-```
+```text
 doc/
 ├── ARCHITECTURE.md          how it works, and why it is shaped this way
 ├── BENCHMARKS.md            method, machine, numbers, how to reproduce

@@ -224,7 +224,7 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
   the reference unterminated, at the same offset.
 - **Only XML whitespace before a declaration makes it misplaced.** The
   prolog check trimmed Rust's whitespace, which includes a form feed,
-  so ` \x0c<?xml version="1.0"?>` was `MalformedDeclaration` in memory
+  so `\x20\x0c<?xml version="1.0"?>` was `MalformedDeclaration` in memory
   and `IllegalCharacter('\x0c')` when streamed. It trims XML's `S` now,
   and both report the form feed.
 - **The streaming reader judges the encoding before the version**, as

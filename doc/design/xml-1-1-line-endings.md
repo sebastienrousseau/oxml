@@ -10,7 +10,7 @@ to get right.
 `eduni/rmt-e2e-50` is the only document in the 2,585-test suite that
 oxml refuses and should not:
 
-```
+```text
 <?xml version="1.1" encoding="iso-8859-1"?>
 <!DOCTYPE foo [
 <!ELEMENT foo ANY>

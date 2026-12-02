@@ -20,7 +20,7 @@ are, and how the numbers are produced.
 
 Suite: `xmlts20130923`, 2,585 tests, pinned by SHA-256.
 
-```
+```text
 overall  2557 pass, 0 fail, 0 panic, 28 unsupported, 0 blocked
          100% of 2557 decided (98.9% coverage of 2585)
 ```
@@ -178,7 +178,7 @@ opening a file itself. That is the intended fix and it is not done.
 `eduni/rmt-e2e-50` was the single document in the suite that oxml
 refused and should not have:
 
-```
+```text
 <?xml version="1.1" encoding="iso-8859-1"?>
 <!DOCTYPE foo [ … ]>
 <foo\x85bar="hello"/>

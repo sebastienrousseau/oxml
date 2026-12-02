@@ -19,7 +19,7 @@ decisions.
 
 ## The shape of the crate
 
-```
+```text
 src/
 ├── lib.rs         re-exports, MAX_DEPTH, the README doctest anchor
 ├── parser.rs      recursive-descent parser; the largest module

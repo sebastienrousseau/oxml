@@ -22,6 +22,10 @@ If none of them appeal, opening an issue to ask is fine.
 - **Every change is tested.** A bug fix comes with a test that fails
   before it and passes after. "It compiles" is necessary, not
   sufficient.
+- **No new dependency without the maintainer's approval.** Any kind,
+  runtime, development or CI tool, needs it by name, recorded in
+  [`doc/adr/`](doc/adr/README.md) (markdownlint-cli2, a CI-only tool,
+  is the first: ADR 0009).
 - **Benchmarks back performance claims.** If a change is described as
   faster, the pull request should say by how much, measured.
 
