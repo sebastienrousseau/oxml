@@ -1044,6 +1044,8 @@ In summary:
 ## Documentation
 
 - [API documentation](https://docs.rs/oxml)
+- [User guide](https://oxmllib.com/): the oxml family manual at
+  oxmllib.com
 - [CHANGELOG.md](https://github.com/sebastienrousseau/oxml/blob/main/CHANGELOG.md)
 - [CONTRIBUTING.md](https://github.com/sebastienrousseau/oxml/blob/main/CONTRIBUTING.md)
 - [GOVERNANCE.md](https://github.com/sebastienrousseau/oxml/blob/main/GOVERNANCE.md)
