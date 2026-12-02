@@ -16,7 +16,7 @@
   <a href="https://crates.io/crates/oxml"><img src="https://img.shields.io/crates/v/oxml.svg?style=for-the-badge&color=fc8d62&logo=rust" alt="Crates.io" height="28" /></a>
   <a href="https://docs.rs/oxml"><img src="https://img.shields.io/badge/docs.rs-oxml-66c2a5?style=for-the-badge&labelColor=555555&logo=docs.rs" alt="Docs.rs" height="28" /></a>
   <a href="https://lib.rs/crates/oxml"><img src="https://img.shields.io/badge/lib.rs-oxml-orange.svg?style=for-the-badge" alt="lib.rs" height="28" /></a>
-  <a href="https://github.com/sebastienrousseau/oxml/actions/workflows/scorecard.yml"><img src="https://img.shields.io/github/actions/workflow/status/sebastienrousseau/oxml/scorecard.yml?style=for-the-badge&label=Scorecard%20scan&logo=openssf" alt="Scorecard scan workflow status" height="28" /></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/sebastienrousseau/oxml"><img src="https://img.shields.io/ossf-scorecard/github.com/sebastienrousseau/oxml?style=for-the-badge&label=OpenSSF%20Scorecard&logo=openssf" alt="OpenSSF Scorecard" height="28" /></a>
   <a href="https://github.com/sebastienrousseau/oxml/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0%20OR%20MIT-blue.svg?style=for-the-badge" alt="License: Apache-2.0 OR MIT" height="28" /></a>
   <a href="https://github.com/sebastienrousseau/oxml/blob/main/doc/MSRV-AND-DEPRECATION.md"><img src="https://img.shields.io/badge/rust-1.89.0%2B-93450a.svg?style=for-the-badge&logo=rust" alt="Rust 1.89.0 or later" height="28" /></a>
   <a href="https://www.bestpractices.dev/projects/14278"><img src="https://img.shields.io/cii/level/14278?style=for-the-badge&label=OpenSSF%20Best%20Practices&logo=openssf" alt="OpenSSF Best Practices" height="28" /></a>
@@ -1013,10 +1013,10 @@ build and a check that `#![forbid(unsafe_code)]` is still present.
 
 ## Security
 
-Scorecard scans use a digest-pinned upstream image. Results are retained
-as CI artifacts and repository posture findings in GitHub code scanning,
-not published to Scorecard's public service. The badge shows workflow
-status, not a security score; a successful scan can still report findings.
+OpenSSF Scorecard runs on every push to `main` and weekly, and publishes
+its score to the public service: the badge links to the full report.
+The same results are kept as CI artifacts and as repository posture
+findings in GitHub code scanning.
 
 See [SECURITY.md](https://github.com/sebastienrousseau/oxml/blob/main/SECURITY.md) for reporting and the full threat model.
 
