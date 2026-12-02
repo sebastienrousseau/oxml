@@ -1,5 +1,9 @@
 <!-- SPDX-License-Identifier: Apache-2.0 OR MIT -->
 
+<p align="center">
+  <img src="https://oxmllib.com/assets/logo.svg" alt="oxml logo" width="128" />
+</p>
+
 <h1 align="center">oxml</h1>
 
 <p align="center">
