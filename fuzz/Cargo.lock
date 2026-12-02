@@ -85,11 +85,11 @@ dependencies = [
 
 [[package]]
 name = "oxml"
-version = "0.0.13"
+version = "0.0.17"
 
 [[package]]
 name = "oxml-fuzz"
-version = "0.0.13"
+version = "0.0.17"
 dependencies = [
  "arbitrary",
  "libfuzzer-sys",

@@ -10,6 +10,37 @@ core is at `0.0.X` then so is every satellite, so there is never a
 compatibility table to consult. Versions advance in `0.0.1` steps along
 the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
+## [0.0.17] - 2026-12-02
+
+### Security
+
+- Update `rustix` from 1.1.5 to 1.1.6 in `Cargo.lock` for
+  RUSTSEC-2026-0486 (xattr functions marking unwritten bytes as
+  initialized). It reached the build only through the `proptest`
+  dev-dependency; the Security workflow and Scorecard alert #29 were
+  red on it.
+
+### Changed
+
+- Re-sync the whole family at 0.0.17. Members had drifted between
+  0.0.13 and 0.0.16; the maintainer authorized every member to ship
+  0.0.17 so the suite shares one version again. oxml moves from
+  0.0.13 to 0.0.17; 0.0.14 to 0.0.16 are not published for this
+  crate.
+- Restructure the README under the standard template's headings,
+  adding Requirements, Capabilities at a glance and Stability
+  guarantees. Existing content is moved, not removed.
+- Update `taiki-e/install-action` to 2.90.8,
+  `EmbarkStudios/cargo-deny-action` to 2.1.4 and the CodeQL action
+  group (Dependabot #104, #109, #110).
+
+### Fixed
+
+- `scripts/test-fuzz-license-policy.py` and
+  `scripts/test-scorecard-policy.py` check that actions are pinned to a
+  full commit SHA instead of one hardcoded revision, so a Dependabot
+  bump no longer fails them.
+
 ## [0.0.13] - 2026-10-31
 
 ### Security
