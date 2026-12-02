@@ -8,16 +8,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sebastienrousseau/oxml/actions"><img src="https://img.shields.io/github/actions/workflow/status/sebastienrousseau/oxml/ci.yml?style=for-the-badge&logo=github" alt="Build" /></a>
-  <a href="https://crates.io/crates/oxml"><img src="https://img.shields.io/crates/v/oxml.svg?style=for-the-badge&color=fc8d62&logo=rust" alt="Crates.io" /></a>
-  <a href="https://docs.rs/oxml"><img src="https://img.shields.io/badge/docs.rs-oxml-66c2a5?style=for-the-badge&labelColor=555555&logo=docs.rs" alt="Docs.rs" /></a>
-  <a href="https://lib.rs/crates/oxml"><img src="https://img.shields.io/badge/lib.rs-oxml-orange.svg?style=for-the-badge" alt="lib.rs" /></a>
-  <a href="https://github.com/sebastienrousseau/oxml/actions/workflows/scorecard.yml"><img src="https://img.shields.io/github/actions/workflow/status/sebastienrousseau/oxml/scorecard.yml?style=for-the-badge&label=Scorecard%20scan&logo=openssf" alt="Scorecard scan workflow status" /></a>
-  <a href="https://www.bestpractices.dev/projects/14278"><img src="https://img.shields.io/cii/level/14278?style=for-the-badge&label=OpenSSF%20Best%20Practices&logo=openssf" alt="OpenSSF Best Practices" /></a>
+  <a href="https://github.com/sebastienrousseau/oxml/actions"><img src="https://img.shields.io/github/actions/workflow/status/sebastienrousseau/oxml/ci.yml?style=for-the-badge&logo=github" alt="Build" height="28" /></a>
+  <a href="https://crates.io/crates/oxml"><img src="https://img.shields.io/crates/v/oxml.svg?style=for-the-badge&color=fc8d62&logo=rust" alt="Crates.io" height="28" /></a>
+  <a href="https://docs.rs/oxml"><img src="https://img.shields.io/badge/docs.rs-oxml-66c2a5?style=for-the-badge&labelColor=555555&logo=docs.rs" alt="Docs.rs" height="28" /></a>
+  <a href="https://lib.rs/crates/oxml"><img src="https://img.shields.io/badge/lib.rs-oxml-orange.svg?style=for-the-badge" alt="lib.rs" height="28" /></a>
+  <a href="https://github.com/sebastienrousseau/oxml/actions/workflows/scorecard.yml"><img src="https://img.shields.io/github/actions/workflow/status/sebastienrousseau/oxml/scorecard.yml?style=for-the-badge&label=Scorecard%20scan&logo=openssf" alt="Scorecard scan workflow status" height="28" /></a>
+  <a href="https://github.com/sebastienrousseau/oxml/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0%20OR%20MIT-blue.svg?style=for-the-badge" alt="License: Apache-2.0 OR MIT" height="28" /></a>
+  <a href="https://github.com/sebastienrousseau/oxml/blob/main/doc/MSRV-AND-DEPRECATION.md"><img src="https://img.shields.io/badge/rust-1.89.0%2B-93450a.svg?style=for-the-badge&logo=rust" alt="Rust 1.89.0 or later" height="28" /></a>
+  <a href="https://www.bestpractices.dev/projects/14278"><img src="https://img.shields.io/cii/level/14278?style=for-the-badge&label=OpenSSF%20Best%20Practices&logo=openssf" alt="OpenSSF Best Practices" height="28" /></a>
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/sebastienrousseau/oxml/main/.github/demo.gif" alt="oxml Demo" width="100%" />
+  <img src="https://raw.githubusercontent.com/sebastienrousseau/oxml/main/.github/demo.gif" alt="oxml examples running in a terminal: parsing and querying with XPath, streaming events without a tree, and building a document" width="100%" />
 </p>
 
 ---
@@ -26,49 +28,30 @@
 
 **Getting started**
 
-- [Install](#install) — Cargo, source
-- [Quick Start](#quick-start) — parse and query in ten lines
+- [Install](#install): Cargo, source
+- [Requirements](#requirements): toolchain floor, platforms
+- [Quick Start](#quick-start): parse and query in ten lines
 
-**The oxml ecosystem** (library + six satellite crates)
+**The oxml ecosystem**
 
-- [The oxml ecosystem](#the-oxml-ecosystem) — `oxml`, `oxml-cli`, `oxml-lsp`, `oxml-mcp`, `oxml-wasm`, `xmlschema`, `oxml-json` at a glance
+- [The oxml ecosystem](#the-oxml-ecosystem): `oxml`, `oxml-cli`, `oxml-lsp`, `oxml-mcp`, `oxml-wasm`, `xmlschema`, `oxml-json`
 
 **Library reference**
 
-- [One-minute migration](#one-minute-migration) — name-for-name mapping from `sxd-xpath`, `roxmltree`, `quick-xml`, `libxml`
-- [Why this approach?](#why-this-approach) — design rationale
-- [Capabilities in 0.0.13](#capabilities-in-0013) — release inventory
-- [Ecosystem comparison](#ecosystem-comparison) — what each crate does and does not do
-- [Benchmarks](#benchmarks) — measured, with the method stated
-- [Features](#features) — cargo feature flags
+- [Capabilities at a glance](#capabilities-at-a-glance): the current surface by theme
+- [Ecosystem comparison](#ecosystem-comparison): what each crate does and does not do, the design rationale, and one-minute migration
+- [Benchmarks](#benchmarks): measured, with the method stated
+- [Features](#features): cargo feature flags, and behaviour worth knowing (attributes, namespaces, numbers, entities, streaming, errors, encodings)
+- [Configuration](#configuration): limits, profiles, cargo features
+- [Examples](#examples): runnable programs
 
-**Behaviour worth knowing**
+**Operational**
 
-- [Attributes are nodes](#attributes-are-nodes) — why `@lang` returns what you expect
-- [Namespaces resolve by URI](#namespaces-resolve-by-uri) — the element/attribute asymmetry
-- [XPath name tests resolve namespaces](#xpath-name-tests-resolve-namespaces) — and unprefixed names match no namespace
-- [Number formatting](#number-formatting) — why `sum()` prints `17.49`
-- [Entity expansion is bounded, and external entities are never
-  fetched](#entity-expansion-is-bounded-and-external-entities-are-never-fetched)
-  — expansion happens, within a budget
-
-**Practical**
-
-- [Library usage](#library-usage) — the full surface
-- [Reading without a tree](#reading-without-a-tree) — events, and what
-  streaming does and does not buy you
-- [Configuration](#configuration) — limits, profiles, cargo features
-- [Error reporting](#error-reporting) — offsets, line/column, carets
-- [External entities and subsets](#external-entities-and-subsets) —
-  supplied by the caller, never fetched
-- [Encodings](#encodings) — UTF-8, UTF-16, ISO-8859-1
-- [Examples](#examples) — runnable programs
-- [When not to use oxml](#when-not-to-use-oxml) — honestly
-- [FAQ](#faq) — twenty-one questions, answered directly
-- [Development](#development) — building, testing, benchmarking
-- [Security](#security) — threat model
-- [Documentation](#documentation)
-- [Acknowledgements](#acknowledgements)
+- [When not to use oxml](#when-not-to-use-oxml): limitations
+- [Development](#development): building, testing, benchmarking
+- [Security](#security): threat model
+- [Documentation](#documentation): reference docs and the FAQ
+- [Stability guarantees](#stability-guarantees): SemVer axis, output stability, minimum toolchain discipline
 - [License](#license)
 
 ---
@@ -95,8 +78,21 @@ cd oxml
 cargo test
 ```
 
-**Minimum supported Rust version:** 1.89.0. Raising it is a breaking
-change and appears in the changelog.
+---
+
+## Requirements
+
+- **Rust 1.89.0 or later** (`rust-version` in `Cargo.toml`). CI builds
+  the whole workspace on exactly 1.89.0 on every push; raising it is a
+  breaking change and appears in the changelog. See
+  [`doc/MSRV-AND-DEPRECATION.md`](https://github.com/sebastienrousseau/oxml/blob/main/doc/MSRV-AND-DEPRECATION.md).
+- **Platforms:** CI tests on Linux, macOS and Windows. With default
+  features off the crate is `no_std` over `alloc`, and CI builds it for
+  bare-metal targets.
+- **No runtime dependencies to install.** oxml performs no I/O of its
+  own and never fetches an external entity.
+
+---
 
 ## Quick Start
 
@@ -127,6 +123,8 @@ assert_eq!(doc.attribute(b, "id"), Some("1"));
 assert_eq!(doc.text(b), "text");
 ```
 
+---
+
 ## The oxml ecosystem
 
 Every member ships the **same version number**. If the core is at
@@ -148,103 +146,23 @@ line; `0.1.0` follows `0.0.999`.
 repurposed into the core: the name means XSD validation, and that is
 what it will be.
 
-## One-minute migration
+---
 
-### From `sxd-xpath`
+## Capabilities at a glance
 
-`sxd-xpath` has not shipped a release since 2018. The concepts map
-directly.
+| Area | Capability | Status |
+| :--- | :--- | :--- |
+| Parsing | XML 1.0 (4th and 5th edition) and 1.1, internal DTD subset, namespaces, entities | Available |
+| Encodings | UTF-8, UTF-16 (both byte orders), ISO-8859-1 | Available |
+| Tree | Arena-backed, `Send + Sync`, attributes and namespaces as nodes | Available |
+| Serialisation | `to_xml`, `write_xml`, `try_to_xml`; round-trips the conformance corpus | Available |
+| Streaming | `stream::Reader` events over any `BufRead`, bounded memory | Available |
+| XPath 1.0 | All 13 axes, all 27 functions, compiled once and reused | Available |
+| Limits | Three profiles; bounded entity expansion and depth | Available |
+| XSD, XSLT, XPath 2.0+ | Out of scope (XSD lives in `xmlschema`) | Not here |
 
-| `sxd-xpath` | `oxml` |
-|---|---|
-| `sxd_document::parser::parse(s)` | `oxml::parse(s)` |
-| `sxd_xpath::evaluate_xpath(&doc, "//x")` | `XPath::compile("//x")?.evaluate(&doc)` |
-| `Value::Nodeset(set)` | `Value::NodeSet(Vec<NodeId>)` |
-| `value.string()` | `value.to_str(&doc)` |
-| `value.number()` | `value.to_number(&doc)` |
-| `value.boolean()` | `value.to_boolean()` |
+### Release inventory
 
-The one structural difference: oxml separates *compiling* an expression
-from *evaluating* it, so a query used against many documents is parsed
-once.
-
-### From `roxmltree`
-
-| `roxmltree` | `oxml` |
-|---|---|
-| `Document::parse(s)` | `oxml::parse(s)` |
-| `doc.root_element()` | `doc.root_element()` |
-| `node.children()` | `doc.children(id)` |
-| `node.attribute("k")` | `doc.attribute(id, "k")` |
-| `node.text()` | `doc.text(id)` |
-| — | `XPath::compile(..)` |
-
-`roxmltree` returns node *objects* that borrow the document; oxml
-returns `NodeId` handles and takes the document as a parameter. That
-trade is what allows a node to know its parent without a lifetime
-cycle.
-
-### From `quick-xml`
-
-`quick-xml` is a streaming reader and writer, not a tree. If you are
-matching on `Event::Start` and maintaining your own stack to find
-elements, that is the loop oxml replaces:
-
-```rust
-let xml = "<list><item id='7'>found</item><item id='8'/></list>";
-
-// quick-xml: match on Event::Start, maintain your own stack, track
-// depth, and remember which element you are inside.
-//
-// oxml: say what you want.
-let doc = oxml::parse(xml).unwrap();
-let hits = oxml::XPath::compile("//item[@id='7']").unwrap().evaluate(&doc);
-
-assert_eq!(hits.to_str(&doc), "found");
-```
-
-Keep `quick-xml` for gigabyte streams you never want fully in memory.
-
-### From `libxml`
-
-`libxml` binds libxml2 through C-FFI. Migrating to oxml removes the C
-toolchain, the `unsafe` blocks, and the libxml2 CVE stream — at the
-cost of XSLT, which oxml does not yet have.
-
-## Why this approach?
-
-Rust's XML ecosystem is strong at one end and specialised at the other.
-Parsing is a solved problem: `quick-xml` has 379 million downloads and
-is genuinely fast. What nothing maintained provides is the other half
-of what `lxml` gives Python — **querying** combined with a mutable DOM.
-
-For XPath 1.0, the earliest crate on crates.io, `sxd-xpath`, last shipped
-in **2018**. While `xee` targets XPath 3.1 and partial XSLT, teams needing
-standard XPath 1.0 with a mutable DOM, WebAssembly, and schema validation
-previously faced a fragmented choice: bind libxml2 through C-FFI (with its
-memory-safety risks), depend on a dormant crate, or hand-roll traversal.
-
-oxml closes the query gap first, because that is the one people hit.
-
-Two architectural choices motivate the design:
-
-1. **An arena, not a pointer graph.** Nodes live in a `Vec` and are
-   addressed by index. That is what lets every node know its parent
-   without `Rc`, `RefCell`, or `unsafe` — the parent link is an index,
-   so there is no ownership cycle for the borrow checker to reject.
-   The cost is that a `NodeId` is only meaningful against the document
-   that issued it; accessors return `None` rather than panicking when
-   it is not.
-
-2. **`#![forbid(unsafe_code)]`, enforced twice.** The attribute fails
-   the build, and CI additionally greps for it — because the change
-   that silently drops the guarantee is *deleting the attribute*, and
-   a compile-time check cannot catch its own removal. Most XML crates
-   with XPath support reach it through C-FFI; those `unsafe` blocks
-   are usually well-vetted, but their existence makes a
-   security-conscious downstream audit meaningfully harder.
-
-## Capabilities in 0.0.13
 
 **Parsing**
 
@@ -344,6 +262,8 @@ XSLT, XPath 2.0 and later, and any I/O. The external DTD subset is
 read when the caller supplies it — see [External entities and
 subsets](#external-entities-and-subsets) — and never fetched.
 
+---
+
 ## Ecosystem comparison
 
 | Crate | Downloads | Last release | Parse | Tree | XPath | XSLT | XSD | `unsafe` |
@@ -358,6 +278,106 @@ subsets](#external-entities-and-subsets) — and never fetched.
 | `xot` | 218K | 2025 | ✅ | ✅ | ✗ | ✗ | ✗ | none |
 
 Download figures from crates.io, August 2026.
+
+See [`doc/COMPARISON.md`](https://github.com/sebastienrousseau/oxml/blob/main/doc/COMPARISON.md) for the evidence and complete matrix.
+
+### Why this approach?
+
+Rust's XML ecosystem is strong at one end and specialised at the other.
+Parsing is a solved problem: `quick-xml` has 379 million downloads and
+is genuinely fast. What nothing maintained provides is the other half
+of what `lxml` gives Python — **querying** combined with a mutable DOM.
+
+For XPath 1.0, the earliest crate on crates.io, `sxd-xpath`, last shipped
+in **2018**. While `xee` targets XPath 3.1 and partial XSLT, teams needing
+standard XPath 1.0 with a mutable DOM, WebAssembly, and schema validation
+previously faced a fragmented choice: bind libxml2 through C-FFI (with its
+memory-safety risks), depend on a dormant crate, or hand-roll traversal.
+
+oxml closes the query gap first, because that is the one people hit.
+
+Two architectural choices motivate the design:
+
+1. **An arena, not a pointer graph.** Nodes live in a `Vec` and are
+   addressed by index. That is what lets every node know its parent
+   without `Rc`, `RefCell`, or `unsafe` — the parent link is an index,
+   so there is no ownership cycle for the borrow checker to reject.
+   The cost is that a `NodeId` is only meaningful against the document
+   that issued it; accessors return `None` rather than panicking when
+   it is not.
+
+2. **`#![forbid(unsafe_code)]`, enforced twice.** The attribute fails
+   the build, and CI additionally greps for it — because the change
+   that silently drops the guarantee is *deleting the attribute*, and
+   a compile-time check cannot catch its own removal. Most XML crates
+   with XPath support reach it through C-FFI; those `unsafe` blocks
+   are usually well-vetted, but their existence makes a
+   security-conscious downstream audit meaningfully harder.
+
+### One-minute migration
+
+#### From `sxd-xpath`
+
+`sxd-xpath` has not shipped a release since 2018. The concepts map
+directly.
+
+| `sxd-xpath` | `oxml` |
+|---|---|
+| `sxd_document::parser::parse(s)` | `oxml::parse(s)` |
+| `sxd_xpath::evaluate_xpath(&doc, "//x")` | `XPath::compile("//x")?.evaluate(&doc)` |
+| `Value::Nodeset(set)` | `Value::NodeSet(Vec<NodeId>)` |
+| `value.string()` | `value.to_str(&doc)` |
+| `value.number()` | `value.to_number(&doc)` |
+| `value.boolean()` | `value.to_boolean()` |
+
+The one structural difference: oxml separates *compiling* an expression
+from *evaluating* it, so a query used against many documents is parsed
+once.
+
+#### From `roxmltree`
+
+| `roxmltree` | `oxml` |
+|---|---|
+| `Document::parse(s)` | `oxml::parse(s)` |
+| `doc.root_element()` | `doc.root_element()` |
+| `node.children()` | `doc.children(id)` |
+| `node.attribute("k")` | `doc.attribute(id, "k")` |
+| `node.text()` | `doc.text(id)` |
+| — | `XPath::compile(..)` |
+
+`roxmltree` returns node *objects* that borrow the document; oxml
+returns `NodeId` handles and takes the document as a parameter. That
+trade is what allows a node to know its parent without a lifetime
+cycle.
+
+#### From `quick-xml`
+
+`quick-xml` is a streaming reader and writer, not a tree. If you are
+matching on `Event::Start` and maintaining your own stack to find
+elements, that is the loop oxml replaces:
+
+```rust
+let xml = "<list><item id='7'>found</item><item id='8'/></list>";
+
+// quick-xml: match on Event::Start, maintain your own stack, track
+// depth, and remember which element you are inside.
+//
+// oxml: say what you want.
+let doc = oxml::parse(xml).unwrap();
+let hits = oxml::XPath::compile("//item[@id='7']").unwrap().evaluate(&doc);
+
+assert_eq!(hits.to_str(&doc), "found");
+```
+
+Keep `quick-xml` for gigabyte streams you never want fully in memory.
+
+#### From `libxml`
+
+`libxml` binds libxml2 through C-FFI. Migrating to oxml removes the C
+toolchain, the `unsafe` blocks, and the libxml2 CVE stream — at the
+cost of XSLT, which oxml does not yet have.
+
+---
 
 ## Benchmarks
 
@@ -413,6 +433,10 @@ implementation deduplicated each step's results with a linear
 improvement with identical results. The benchmark was written before
 the optimisation, not after it.
 
+See [`doc/BENCHMARKS.md`](https://github.com/sebastienrousseau/oxml/blob/main/doc/BENCHMARKS.md) for methodology and full results.
+
+---
+
 ## Features
 
 | Flag | Default | What it does |
@@ -426,7 +450,7 @@ the optimisation, not after it.
 All are additive. With none, the crate is `no_std` and provides the
 parser, tree and serialiser over `alloc`.
 
-## Attributes are nodes
+### Attributes are nodes
 
 XPath models attributes as nodes that are reachable from the
 `attribute::` axis but are *not* children of their element. oxml does
@@ -452,7 +476,7 @@ attribute axis, which made `string(//book/@lang)` evaluate to the
 book's text. It was wrong, and silently so — which is why the test that
 pins this behaviour names the bug it prevents.
 
-## Namespaces resolve by URI
+### Namespaces resolve by URI
 
 Two prefixes bound to the same URI name the same thing:
 
@@ -471,7 +495,7 @@ An unprefixed **element** takes the default namespace. An unprefixed
 asymmetry is the classic source of namespace bugs, so it is an explicit
 parameter in the parser rather than an assumption.
 
-## XPath name tests resolve namespaces
+### XPath name tests resolve namespaces
 
 A prefix in an expression is resolved against **the expression's own
 bindings**, not the document's declarations. The same prefix can mean
@@ -506,7 +530,7 @@ matched on its local part alone, so `//m:a` selected every `a`
 whatever its namespace — a wrong answer with no error attached, which
 is the worst way for a query engine to fail.
 
-### Unprefixed names match no namespace
+#### Unprefixed names match no namespace
 
 ```rust
 use oxml::{XPath, parse};
@@ -522,7 +546,7 @@ behaves this way: a default namespace in the expression context does
 `xmlns="urn:u"` on its root, `//item` matches nothing — bind a prefix
 to that URI and write `//x:item`.
 
-## Number formatting
+### Number formatting
 
 XPath has one numeric type: IEEE 754 double. `sum()` over `9.99` and
 `7.50` produces the float nearest `17.490000000000002`, and printing
@@ -544,7 +568,7 @@ assert_eq!(sum.evaluate(&doc).to_str(&doc), "17.49");
 Matching the ecosystem matters more here than matching the letter of a
 sentence written before shortest-round-trip float printing existed.
 
-## Entity expansion is bounded, and external entities are never fetched
+### Entity expansion is bounded, and external entities are never fetched
 
 Internal general entities are expanded — a conforming parser must, and a
 great many valid documents depend on it. **External entities are never
@@ -587,7 +611,7 @@ never exceeds depth 1, and an earlier per-*reference* budget let exactly
 that through — 100 MB of text from 100 KB of input. `Limits` exposes
 both `max_entity_depth` and `max_entity_expansion`.
 
-## Library usage
+### Library usage
 
 ```rust
 use oxml::{parse, NodeKind, XPath};
@@ -618,7 +642,7 @@ let q = XPath::compile("count(//a)").unwrap();
 assert_eq!(q.evaluate(&doc).to_str(&doc), "1");
 ```
 
-## Reading without a tree
+### Reading without a tree
 
 `parse` builds a tree. When you only need to walk a document once —
 counting, extracting, converting — `stream::Reader` hands you one
@@ -691,33 +715,129 @@ open at that point exactly as in the tree, and `Limits` apply
 identically — including the depth limit, which here bounds a `Vec`
 rather than the call stack.
 
-## Examples
+### Error reporting
 
-Every example compiles and runs in CI, and a CI job checks that
-between them they call every public function in the crate — so an API
-added without an example fails the build rather than going
-undocumented.
+An `Error` carries a byte offset and a kind, not a formatted string.
+That is deliberate: the caller knows how it wants to present a
+failure, and a pre-formatted message is a lossy version of the
+structure it was built from.
 
-```bash
-cargo run --example parse_and_query
+```rust
+use oxml::parse;
+
+let input = "<config>\n  <name>ok</name>\n  <port>8080</hostname>\n</config>";
+let error = parse(input).expect_err("mismatched tags");
+
+let (line, column) = error.line_column(input);
+assert_eq!((line, column), (3, 13));
+
+// `ErrorKind` renders without the offset, for a caret that already
+// shows the position.
+let source = input.lines().nth(line - 1).unwrap();
+println!("{line:>3} | {source}");
+println!("    | {}^ {}", " ".repeat(column - 1), error.kind);
 ```
 
-| Example | What it shows |
-|---|---|
-| [`parse_and_query`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/parse_and_query.rs) | XPath queries and direct tree traversal side by side |
-| [`walk_the_tree`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/walk_the_tree.rs) | Node kinds, parents, children, descendants, and comparing expanded names |
-| [`read_attributes`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/read_attributes.rs) | Attributes by local name and by namespace, and attributes as nodes |
-| [`xpath_values`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/xpath_values.rs) | The four XPath value types, conversions between them, and evaluating from a context node |
-| [`handle_errors`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/handle_errors.rs) | Matching on `ErrorKind`, and drawing a caret under the offending line |
-| [`apply_limits`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/apply_limits.rs) | Billion laughs, XXE, depth bounds, and the cost of each profile |
-| [`external_entities`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/external_entities.rs) | Supplying external entities and subsets, an allow-list source, and why XXE cannot happen |
-| [`names_and_ids`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/names_and_ids.rs) | Qualified names, DTD-declared IDs, inherited `xml:lang`, and the functions that read them |
-| [`decode_bytes`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/decode_bytes.rs) | The same document in five encodings, and the two kinds of encoding failure |
-| [`stream_events`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/stream_events.rs) | Reading a document as events with no tree built, and the identical errors both entry points give |
-| [`stream_async`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/stream_async.rs) | The same events from a `tokio` reader (feature `async`) |
-| [`build_a_document`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/build_a_document.rs) | Building and editing a tree: elements, attributes, namespaces, moves, and what the API refuses |
-| [`serialise_a_document`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/serialise_a_document.rs) | `to_xml`, `try_to_xml`, `write_xml_to`, indentation options, and when the output declares XML 1.1 |
-| [`telemetry_tracing`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/telemetry_tracing.rs) | The spans the `tracing` feature emits (feature `tracing`) |
+```text
+  3 |   <port>8080</hostname>
+    |             ^ </hostname> closes <port>
+```
+
+`line_column` counts in characters rather than bytes, so the column it
+reports is the one an editor shows. It never panics, including when
+the offset lands inside a multi-byte character or when it is given a
+different document from the one that produced the error — a wrong
+column is a nuisance, but a panic in the error path takes down the
+process.
+
+### External entities and subsets
+
+oxml performs no I/O. A document that references an external entity or
+an external DTD subset names a *location*, and resolving it is the
+caller's decision — they have the permission model, the user, and the
+context to make it.
+
+[`parse`](https://docs.rs/oxml/latest/oxml/fn.parse.html) supplies
+nothing, so an external reference expands to nothing. That is the
+default and it is why XXE is structurally impossible rather than
+switched off.
+
+When you *do* have the content, hand it over:
+
+```rust
+use oxml::{Limits, parse_with_external};
+
+let parts: &[(&str, &str)] = &[("greeting.ent", "hello")];
+let doc = parse_with_external(
+    r#"<!DOCTYPE d [<!ENTITY g SYSTEM "greeting.ent">]><d>&g;</d>"#,
+    Limits::default(),
+    &parts,
+)?;
+assert_eq!(doc.text(doc.root()), "hello");
+# Ok::<(), oxml::Error>(())
+```
+
+Anything implementing `ExternalSource` works; a slice of
+`(system identifier, content)` pairs is the simplest one. **The parser
+still never opens a file** — the lookup happens in your code, where you
+can see it and decide.
+
+With content available, the rules only that content can settle are
+checked: a text declaration must be well formed, must name an encoding,
+must not claim `standalone`, and must not declare a version later than
+the document's. Each external entity is line-ending–normalised
+independently, by its own declared version.
+
+The **external subset** works the same way. Given its content, its
+declarations are parsed and merged behind the internal subset's — "the
+first declaration binds", so anything declared in both takes the
+internal one.
+
+A declaration whose text contains a parameter entity reference is
+**skipped as unknown** rather than reported as malformed.
+`<!ELEMENT x (a,%choice;,c)>` is legal in an external subset and oxml
+does not expand parameter entities, so treating it as an error would
+reject valid documents. The constraints such a declaration states go
+unchecked.
+
+An entity that is **declared and never referenced is never read**. A
+processor need not fetch what a document does not use, and validating
+eagerly rejected a valid document whose unused entity happened to omit
+its encoding.
+
+### Encodings
+
+`parse` takes a `&str`, which means the caller has already decided the
+encoding. `parse_bytes` reads the document's own declaration and
+byte-order mark instead, which is what you want for a file or an HTTP
+body.
+
+```rust
+use oxml::parse_bytes;
+
+let utf8 = b"<?xml version='1.0'?><a>hi</a>";
+let doc = parse_bytes(utf8).expect("valid");
+assert_eq!(doc.text(doc.root()), "hi");
+```
+
+UTF-8, UTF-16 (both byte orders, with or without a BOM) and
+ISO-8859-1 are decoded. A BOM that contradicts a supported declared
+encoding is rejected. UTF-8 decoding borrows the input; constructing
+the document copies its normalized text into owned storage.
+
+Two failures that look alike are kept apart, because they are not the
+same problem:
+
+- **`MalformedEncoding`** — the name breaks XML production 81
+  (`encoding="UTF~8"`), or the bytes are not valid in the encoding
+  they claim. The document is malformed and every conforming parser
+  must reject it.
+- **`UnsupportedEncoding`** — the name is legal and names an encoding
+  this crate does not implement (`encoding="Shift_JIS"`). The document
+  may be perfectly well-formed. Decode it with a crate that knows the
+  encoding and call `parse`.
+
+---
 
 ## Configuration
 
@@ -818,127 +938,37 @@ resolved through the `std` prelude reached `main` and broke all three
 bare-metal jobs at once — the build that would have caught it was not
 being run locally.
 
-## Error reporting
+---
 
-An `Error` carries a byte offset and a kind, not a formatted string.
-That is deliberate: the caller knows how it wants to present a
-failure, and a pre-formatted message is a lossy version of the
-structure it was built from.
+## Examples
 
-```rust
-use oxml::parse;
+Every example compiles and runs in CI, and a CI job checks that
+between them they call every public function in the crate — so an API
+added without an example fails the build rather than going
+undocumented.
 
-let input = "<config>\n  <name>ok</name>\n  <port>8080</hostname>\n</config>";
-let error = parse(input).expect_err("mismatched tags");
-
-let (line, column) = error.line_column(input);
-assert_eq!((line, column), (3, 13));
-
-// `ErrorKind` renders without the offset, for a caret that already
-// shows the position.
-let source = input.lines().nth(line - 1).unwrap();
-println!("{line:>3} | {source}");
-println!("    | {}^ {}", " ".repeat(column - 1), error.kind);
+```bash
+cargo run --example parse_and_query
 ```
 
-```text
-  3 |   <port>8080</hostname>
-    |             ^ </hostname> closes <port>
-```
+| Example | What it shows |
+|---|---|
+| [`parse_and_query`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/parse_and_query.rs) | XPath queries and direct tree traversal side by side |
+| [`walk_the_tree`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/walk_the_tree.rs) | Node kinds, parents, children, descendants, and comparing expanded names |
+| [`read_attributes`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/read_attributes.rs) | Attributes by local name and by namespace, and attributes as nodes |
+| [`xpath_values`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/xpath_values.rs) | The four XPath value types, conversions between them, and evaluating from a context node |
+| [`handle_errors`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/handle_errors.rs) | Matching on `ErrorKind`, and drawing a caret under the offending line |
+| [`apply_limits`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/apply_limits.rs) | Billion laughs, XXE, depth bounds, and the cost of each profile |
+| [`external_entities`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/external_entities.rs) | Supplying external entities and subsets, an allow-list source, and why XXE cannot happen |
+| [`names_and_ids`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/names_and_ids.rs) | Qualified names, DTD-declared IDs, inherited `xml:lang`, and the functions that read them |
+| [`decode_bytes`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/decode_bytes.rs) | The same document in five encodings, and the two kinds of encoding failure |
+| [`stream_events`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/stream_events.rs) | Reading a document as events with no tree built, and the identical errors both entry points give |
+| [`stream_async`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/stream_async.rs) | The same events from a `tokio` reader (feature `async`) |
+| [`build_a_document`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/build_a_document.rs) | Building and editing a tree: elements, attributes, namespaces, moves, and what the API refuses |
+| [`serialise_a_document`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/serialise_a_document.rs) | `to_xml`, `try_to_xml`, `write_xml_to`, indentation options, and when the output declares XML 1.1 |
+| [`telemetry_tracing`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/telemetry_tracing.rs) | The spans the `tracing` feature emits (feature `tracing`) |
 
-`line_column` counts in characters rather than bytes, so the column it
-reports is the one an editor shows. It never panics, including when
-the offset lands inside a multi-byte character or when it is given a
-different document from the one that produced the error — a wrong
-column is a nuisance, but a panic in the error path takes down the
-process.
-
-## External entities and subsets
-
-oxml performs no I/O. A document that references an external entity or
-an external DTD subset names a *location*, and resolving it is the
-caller's decision — they have the permission model, the user, and the
-context to make it.
-
-[`parse`](https://docs.rs/oxml/latest/oxml/fn.parse.html) supplies
-nothing, so an external reference expands to nothing. That is the
-default and it is why XXE is structurally impossible rather than
-switched off.
-
-When you *do* have the content, hand it over:
-
-```rust
-use oxml::{Limits, parse_with_external};
-
-let parts: &[(&str, &str)] = &[("greeting.ent", "hello")];
-let doc = parse_with_external(
-    r#"<!DOCTYPE d [<!ENTITY g SYSTEM "greeting.ent">]><d>&g;</d>"#,
-    Limits::default(),
-    &parts,
-)?;
-assert_eq!(doc.text(doc.root()), "hello");
-# Ok::<(), oxml::Error>(())
-```
-
-Anything implementing `ExternalSource` works; a slice of
-`(system identifier, content)` pairs is the simplest one. **The parser
-still never opens a file** — the lookup happens in your code, where you
-can see it and decide.
-
-With content available, the rules only that content can settle are
-checked: a text declaration must be well formed, must name an encoding,
-must not claim `standalone`, and must not declare a version later than
-the document's. Each external entity is line-ending–normalised
-independently, by its own declared version.
-
-The **external subset** works the same way. Given its content, its
-declarations are parsed and merged behind the internal subset's — "the
-first declaration binds", so anything declared in both takes the
-internal one.
-
-A declaration whose text contains a parameter entity reference is
-**skipped as unknown** rather than reported as malformed.
-`<!ELEMENT x (a,%choice;,c)>` is legal in an external subset and oxml
-does not expand parameter entities, so treating it as an error would
-reject valid documents. The constraints such a declaration states go
-unchecked.
-
-An entity that is **declared and never referenced is never read**. A
-processor need not fetch what a document does not use, and validating
-eagerly rejected a valid document whose unused entity happened to omit
-its encoding.
-
-## Encodings
-
-`parse` takes a `&str`, which means the caller has already decided the
-encoding. `parse_bytes` reads the document's own declaration and
-byte-order mark instead, which is what you want for a file or an HTTP
-body.
-
-```rust
-use oxml::parse_bytes;
-
-let utf8 = b"<?xml version='1.0'?><a>hi</a>";
-let doc = parse_bytes(utf8).expect("valid");
-assert_eq!(doc.text(doc.root()), "hi");
-```
-
-UTF-8, UTF-16 (both byte orders, with or without a BOM) and
-ISO-8859-1 are decoded. A BOM that contradicts a supported declared
-encoding is rejected. UTF-8 decoding borrows the input; constructing
-the document copies its normalized text into owned storage.
-
-Two failures that look alike are kept apart, because they are not the
-same problem:
-
-- **`MalformedEncoding`** — the name breaks XML production 81
-  (`encoding="UTF~8"`), or the bytes are not valid in the encoding
-  they claim. The document is malformed and every conforming parser
-  must reject it.
-- **`UnsupportedEncoding`** — the name is legal and names an encoding
-  this crate does not implement (`encoding="Shift_JIS"`). The document
-  may be perfectly well-formed. Decode it with a crate that knows the
-  encoding and call `parse`.
+---
 
 ## When not to use oxml
 
@@ -959,9 +989,66 @@ Honestly:
   extremely well optimised and years ahead on that axis. oxml's
   argument is what you can do *after* parsing.
 
-## FAQ
+---
 
-### Is it faster than quick-xml or roxmltree?
+## Development
+
+```bash
+cargo test --workspace --all-features   # 669 tests, plus 35 doctests
+cargo test --no-default-features
+cargo clippy --all-targets --all-features -- -D warnings
+cargo fmt --all --check
+cargo bench
+cargo doc --no-deps --open
+```
+
+CI runs all of the above on Linux, macOS and Windows, plus an MSRV
+build and a check that `#![forbid(unsafe_code)]` is still present.
+
+---
+
+## Security
+
+Scorecard scans use a digest-pinned upstream image. Results are retained
+as CI artifacts and repository posture findings in GitHub code scanning,
+not published to Scorecard's public service. The badge shows workflow
+status, not a security score; a successful scan can still report findings.
+
+See [SECURITY.md](https://github.com/sebastienrousseau/oxml/blob/main/SECURITY.md) for reporting and the full threat model.
+
+In summary:
+
+- **External entities are never dereferenced.** There is no code that
+  opens a file or a socket on a document's behalf, so XXE is foreclosed
+  by construction rather than by a default that can be changed.
+- **Entity expansion is bounded per document**, not per reference. A
+  per-reference budget still lets a quadratic blowup through: a
+  thousand small expansions cost a thousand times the budget.
+- **`#![forbid(unsafe_code)]`** forbids unsafe code in this crate, and
+  CI checks the attribute is still there. Dependencies and the Rust
+  runtime remain part of the memory-safety trust boundary.
+- **Recursion is bounded** by `Limits::max_depth`, because a stack
+  overflow aborts the process rather than unwinding and no caller can
+  catch it.
+- **The defaults are generous.** They accept every real document we
+  have found, which means they are not the tightest bound available.
+  A service parsing untrusted XML under load should use
+  `Limits::strict`: it rejects a nine-level billion-laughs document in
+  25 µs where the defaults take 66 ms.
+
+---
+
+## Documentation
+
+- [API documentation](https://docs.rs/oxml)
+- [CHANGELOG.md](https://github.com/sebastienrousseau/oxml/blob/main/CHANGELOG.md)
+- [CONTRIBUTING.md](https://github.com/sebastienrousseau/oxml/blob/main/CONTRIBUTING.md)
+- [GOVERNANCE.md](https://github.com/sebastienrousseau/oxml/blob/main/GOVERNANCE.md)
+- [SECURITY.md](https://github.com/sebastienrousseau/oxml/blob/main/SECURITY.md)
+
+### FAQ
+
+#### Is it faster than quick-xml or roxmltree?
 
 No, and the README will say so until it is. Measured against each on
 the job it actually does, on the same 855 KB document:
@@ -993,7 +1080,7 @@ ten CPU hogs competing on a six-core machine the ratios moved by 3%
 and 5%, while a median-based estimate of the same data halved. See
 [doc/BENCHMARKS.md](https://github.com/sebastienrousseau/oxml/blob/main/doc/BENCHMARKS.md).
 
-### Can it stream?
+#### Can it stream?
 
 Yes, both senses of the word.
 
@@ -1010,7 +1097,7 @@ the tree keeps ranges into input it already holds. Streaming here
 trades time for memory. If throughput is what you mean by streaming,
 `quick-xml` is the tool.
 
-### How conformant is it?
+#### How conformant is it?
 
 100% of decided tests in the W3C XML Conformance Test Suite, release
 `xmlts20130923`, with 98.9% coverage of the 2,585 tests and zero panics.
@@ -1022,7 +1109,7 @@ cases require namespace processing to be disabled (14), Namespaces 1.1
 coverage outside the harness's scoring scope (8), or unsupported
 encodings (6). Type-aware attribute normalization is implemented.
 
-### Why does it not fetch external entities?
+#### Why does it not fetch external entities?
 
 Because that is the XXE vulnerability, and a parser that cannot fetch
 cannot be made to leak a file. There is no option to enable it, which is
@@ -1033,7 +1120,7 @@ inside external content not supplied by the caller cannot be detected.
 The specification does not
 require a non-validating parser to read the external subset.
 
-### Does it expand entities at all?
+#### Does it expand entities at all?
 
 Internal ones, yes — a conforming parser must, and many valid documents
 depend on it. Expansion is bounded on two axes, because either alone is
@@ -1043,20 +1130,20 @@ development a per-*reference* budget let a single 100 KB entity
 referenced a thousand times produce 100 MB of text; both shapes are now
 rejected and both have tests.
 
-### Does it validate?
+#### Does it validate?
 
 No. `oxml` checks well-formedness, including the constraints that live
 inside the DTD. Validation against a schema is
 [`xmlschema`](https://crates.io/crates/xmlschema), which covers XSD.
 
-### Which XML version and edition?
+#### Which XML version and edition?
 
 XML 1.0 and 1.1, with namespaces. XML 1.0 has two incompatible editions
 — the 5th relaxed the name rules and the two genuinely disagree — so
 both are implemented and `Limits::edition` selects. The 5th is the
 default.
 
-### Does it really work without `std`?
+#### Does it really work without `std`?
 
 Yes, and CI builds for `thumbv7em-none-eabihf`,
 `riscv32imac-unknown-none-elf` and `aarch64-unknown-none` to prove it.
@@ -1068,7 +1155,7 @@ the host still has `std` — which is exactly how `no_std` support for
 `trunc` live in `std` rather than `core`. Requesting `xpath` without it
 fails with one clear message rather than a dozen missing-method errors.
 
-### Is `forbid(unsafe_code)` just marketing?
+#### Is `forbid(unsafe_code)` just marketing?
 
 It is CI-enforced and forbids unsafe code in this crate. Dependencies
 and the Rust runtime remain part of the trust boundary. It does **not**
@@ -1077,14 +1164,14 @@ quadratic loop — two HIGH-severity 2026 advisories against another Rust
 XML crate were exactly that, in entirely safe code. `Limits` exists for
 that class, and the fuzz targets exist to find it.
 
-### Why is my document rejected when another parser accepts it?
+#### Why is my document rejected when another parser accepts it?
 
 Most often one of: a `--` inside a comment, a literal `]]>` in content,
 a missing space between attributes, `<` in an attribute value, or a
 control character. All are forbidden by XML 1.0 and all are accepted by
 some parsers. The error names the constraint and the byte offset.
 
-### When should I not use it?
+#### When should I not use it?
 
 If you need XSLT, XQuery, or XPath 2.0+, none of which exist here — see
 [Xee](https://github.com/Paligo/xee) for XPath 3.1. If you need the
@@ -1092,7 +1179,7 @@ parser to fetch external entities itself. If you need a streaming
 *writer*: the tree serialises, but there is no event writer yet. If raw
 event throughput is the only thing that matters, `quick-xml` is faster.
 
-### Why is there a `Limits` argument instead of a builder?
+#### Why is there a `Limits` argument instead of a builder?
 
 Because a builder implies a default that someone chose for you and a
 sequence of calls you have to remember. `Limits` is a plain value: you
@@ -1100,7 +1187,7 @@ can store one in a config struct, send it between threads, compare two,
 and see the whole policy in one place. `parse` uses `Limits::default()`
 so the common case stays a single call.
 
-### Why does `parse` take `&str` when XML is bytes?
+#### Why does `parse` take `&str` when XML is bytes?
 
 Because deciding the encoding is a separate job from parsing, and
 conflating them is how parsers end up with an encoding layer that
@@ -1110,7 +1197,7 @@ that; `parse` is for when you already know.
 It also keeps the fast path honest. A `&str` is already valid UTF-8,
 so `parse` does no transcoding and no validation pass over the bytes.
 
-### Is the tree mutable?
+#### Is the tree mutable?
 
 Yes, since 0.0.8. `Document::empty()` and the `Builder` create one;
 `append_element`, `append_text`, `set_attribute`, `declare_namespace`,
@@ -1123,7 +1210,7 @@ U+0085), is refused by `try_to_xml`. See the
 [`build_a_document`](https://github.com/sebastienrousseau/oxml/blob/main/crates/oxml/examples/build_a_document.rs)
 example.
 
-### How much memory does a document take?
+#### How much memory does a document take?
 
 Measured at **0.50 allocations per node** — 8,076 allocations for a
 16,004-node document, counted with a wrapping global allocator over the
@@ -1153,7 +1240,7 @@ That is what lets `Document` have no lifetime parameter and
 `parse_bytes` decode UTF-16, where there is no caller string to borrow
 from. See "When not to use oxml" — the whole document is in memory.
 
-### Why `NodeId` rather than references?
+#### Why `NodeId` rather than references?
 
 Because a reference into the tree borrows the tree, and almost every
 useful traversal wants to hold a position while looking at something
@@ -1165,7 +1252,7 @@ through your code.
 The cost is that a `NodeId` from one document means something different
 in another. They are indices, and nothing stops you mixing them.
 
-### Does it allocate during XPath evaluation?
+#### Does it allocate during XPath evaluation?
 
 Yes. Node-sets are `Vec<NodeId>`, and intermediate values are built and
 dropped as the expression evaluates. Compiling is where the one-time
@@ -1173,14 +1260,14 @@ cost sits: `XPath::compile` parses to a syntax tree once, and the
 result is document-independent, so a server can compile every
 expression it knows at startup and evaluate them per request.
 
-### What happens on a document that is not well-formed?
+#### What happens on a document that is not well-formed?
 
 It is rejected, with the byte offset of the problem. There is no
 recovery mode and no "lenient" flag. A parser that guesses at what a
 malformed document meant produces a tree that no two implementations
 agree on, and the disagreement surfaces later as a bug somewhere else.
 
-### Is it thread-safe?
+#### Is it thread-safe?
 
 `Document` is `Send` and `Sync`; shared references support concurrent
 queries, while mutation requires an exclusive reference.
@@ -1188,7 +1275,7 @@ queries, while mutation requires an exclusive reference.
 which is what makes compile-once-evaluate-many work across a thread
 pool.
 
-### Why is `unsafe` forbidden rather than just avoided?
+#### Why is `unsafe` forbidden rather than just avoided?
 
 Because "we don't use unsafe" is a claim about the present and
 `#![forbid(unsafe_code)]` is a property of the build. CI checks the
@@ -1199,63 +1286,49 @@ It does cost something. Some of the tricks that make the fastest
 parsers fast are unavailable, and this crate is slower than it could be
 because of it. That trade is stated rather than hidden.
 
-### How do I report a security issue?
+#### How do I report a security issue?
 
 See [SECURITY.md](https://github.com/sebastienrousseau/oxml/blob/main/SECURITY.md). Please do not open a public issue for a
 vulnerability.
 
-## Development
+---
 
-```bash
-cargo test --workspace --all-features   # 669 tests, plus 35 doctests
-cargo test --no-default-features
-cargo clippy --all-targets --all-features -- -D warnings
-cargo fmt --all --check
-cargo bench
-cargo doc --no-deps --open
-```
+## Stability guarantees
 
-CI runs all of the above on Linux, macOS and Windows, plus an MSRV
-build and a check that `#![forbid(unsafe_code)]` is still present.
+- **SemVer axis.** Until 0.1.0 every `0.0.x` release may break the API;
+  that is what `0.0.x` means here. The suite (`oxml`, `xmlschema`,
+  `oxml-cli`, `oxml-mcp`, `oxml-lsp`, `oxml-wasm`, `oxml-json`) ships one
+  version number across every member, in steps of 0.0.1.
+- **Feature flags.** `std`, `xpath` and `libm` are public API: removing
+  one or changing what it enables is a breaking change. Adding a
+  feature is not, provided the default set does not change; CI builds
+  the feature powerset.
+- **Output stability.** Every document in the W3C conformance corpus is
+  a serialisation fixed point: parse, serialise, parse again, and the
+  trees agree. CI enforces it.
+- **Minimum toolchain.** 1.89.0, built in CI on every push. A raise is
+  a breaking change, made only when it buys something specific.
+- **Deprecation.** From 0.1.0, an item to be removed is marked
+  `#[deprecated]` naming its replacement and keeps working for at least
+  one minor release.
 
-## Security
+Full policy: [`doc/MSRV-AND-DEPRECATION.md`](https://github.com/sebastienrousseau/oxml/blob/main/doc/MSRV-AND-DEPRECATION.md).
 
-Scorecard scans use a digest-pinned upstream image. Results are retained
-as CI artifacts and repository posture findings in GitHub code scanning,
-not published to Scorecard's public service. The badge shows workflow
-status, not a security score; a successful scan can still report findings.
+---
 
-See [SECURITY.md](https://github.com/sebastienrousseau/oxml/blob/main/SECURITY.md) for reporting and the full threat model.
+## License
 
-In summary:
+Licensed under either of
 
-- **External entities are never dereferenced.** There is no code that
-  opens a file or a socket on a document's behalf, so XXE is foreclosed
-  by construction rather than by a default that can be changed.
-- **Entity expansion is bounded per document**, not per reference. A
-  per-reference budget still lets a quadratic blowup through: a
-  thousand small expansions cost a thousand times the budget.
-- **`#![forbid(unsafe_code)]`** forbids unsafe code in this crate, and
-  CI checks the attribute is still there. Dependencies and the Rust
-  runtime remain part of the memory-safety trust boundary.
-- **Recursion is bounded** by `Limits::max_depth`, because a stack
-  overflow aborts the process rather than unwinding and no caller can
-  catch it.
-- **The defaults are generous.** They accept every real document we
-  have found, which means they are not the tightest bound available.
-  A service parsing untrusted XML under load should use
-  `Limits::strict`: it rejects a nine-level billion-laughs document in
-  25 µs where the defaults take 66 ms.
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](LICENSE-MIT))
 
-## Documentation
+at your option.
 
-- [API documentation](https://docs.rs/oxml)
-- [CHANGELOG.md](https://github.com/sebastienrousseau/oxml/blob/main/CHANGELOG.md)
-- [CONTRIBUTING.md](https://github.com/sebastienrousseau/oxml/blob/main/CONTRIBUTING.md)
-- [GOVERNANCE.md](https://github.com/sebastienrousseau/oxml/blob/main/GOVERNANCE.md)
-- [SECURITY.md](https://github.com/sebastienrousseau/oxml/blob/main/SECURITY.md)
-
-## Acknowledgements
+Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in the work by you shall be dual licensed as
+above, without any additional terms or conditions.
+### Acknowledgements
 
 oxml exists because of work that came before it:
 
@@ -1270,16 +1343,3 @@ oxml exists because of work that came before it:
   that Rust XML parsing can be both fast and safe.
 - **[W3C](https://www.w3.org/TR/1999/REC-xpath-19991116/)** — for the
   XPath 1.0 specification, which this implementation follows.
-
-## License
-
-Licensed under either of
-
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
-- MIT license ([LICENSE-MIT](LICENSE-MIT))
-
-at your option.
-
-Unless you explicitly state otherwise, any contribution intentionally
-submitted for inclusion in the work by you shall be dual licensed as
-above, without any additional terms or conditions.
