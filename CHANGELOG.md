@@ -33,6 +33,8 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
 ### Fixed
 
+- The lockfile resolved the yanked `pin-project-lite` 0.2.17, a
+  development-only dependency; it now resolves 0.2.19.
 - The first Markdown lint run found 33 issues in 15 files: unlabelled
   code fences in `doc/`, blank-line errors around README and
   `conformance/README.md` headings, a bare URL, a code span with a
