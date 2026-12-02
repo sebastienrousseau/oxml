@@ -73,6 +73,7 @@ There are none. Every decided test passes, and the count was 37 when
 the harness was first run; the ratchet in `baselines/w3c-xml.tsv`
 refuses both a regression and an unrecorded improvement, so the
 figure above is the one the harness produces, not one typed here.
+
 ## Running it
 
 ```sh
@@ -97,7 +98,7 @@ number is reviewed.
 The suite has quirks that shape this harness, and all of them were
 verified against the artefact rather than taken on trust:
 
-- **www.w3.org is behind Cloudflare.** A `curl` without a browser
+- **`www.w3.org` is behind Cloudflare.** A `curl` without a browser
   User-Agent returns a 5,850-byte HTML challenge page with HTTP 200 —
   not the 641,522-byte tarball. The download binary sets a UA and
   verifies a pinned SHA-256, so a challenge page fails loudly instead of

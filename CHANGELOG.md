@@ -10,6 +10,39 @@ core is at `0.0.X` then so is every satellite, so there is never a
 compatibility table to consult. Versions advance in `0.0.1` steps along
 the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
+## [0.0.18] - Unreleased
+
+### Added
+
+- **Markdown lint.** markdownlint-cli2 runs in CI (`markdown` job), in
+  `scripts/gate.sh` and as `make markdown`, with the rule exceptions
+  and their reasons in `.markdownlint-cli2.jsonc` (ADR 0009).
+- **ADR 0010** records the Scorecard publication decision.
+
+### Changed
+
+- **Release tags may be signed with the maintainer's Secretive key.**
+  `.github/allowed_signers` lists it beside the original ED25519 key.
+- **The OpenSSF Scorecard score is published.** The workflow uses
+  `ossf/scorecard-action` pinned by commit SHA in a job that passes the
+  publishing service's checks; the README shows the template's score
+  badge (ADR 0010).
+- **The README links the family manual** at <https://oxmllib.com/>.
+- `CONTRIBUTING.md` states that a new dependency of any kind needs the
+  maintainer's approval, recorded in `doc/adr/`.
+
+### Fixed
+
+- The lockfile resolved the yanked `pin-project-lite` 0.2.17, a
+  development-only dependency; it now resolves 0.2.19.
+- The first Markdown lint run found 33 issues in 15 files: unlabelled
+  code fences in `doc/`, blank-line errors around README and
+  `conformance/README.md` headings, a bare URL, a code span with a
+  leading space in this changelog, and release notes mixing bullet
+  styles.
+- The release-notes index listed nothing after 0.0.12; it now lists
+  0.0.13, 0.0.17 and 0.0.18.
+
 ## [0.0.17] - 2026-12-02
 
 ### Security
@@ -224,7 +257,7 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
   the reference unterminated, at the same offset.
 - **Only XML whitespace before a declaration makes it misplaced.** The
   prolog check trimmed Rust's whitespace, which includes a form feed,
-  so ` \x0c<?xml version="1.0"?>` was `MalformedDeclaration` in memory
+  so `\x20\x0c<?xml version="1.0"?>` was `MalformedDeclaration` in memory
   and `IllegalCharacter('\x0c')` when streamed. It trims XML's `S` now,
   and both report the form feed.
 - **The streaming reader judges the encoding before the version**, as

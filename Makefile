@@ -4,7 +4,7 @@
 CARGO ?= cargo
 
 
-.PHONY: all check clippy test fmt doc demo clean
+.PHONY: all check clippy test fmt doc markdown demo clean
 
 all: fmt check clippy test
 
@@ -22,6 +22,9 @@ fmt:
 
 doc:
 	RUSTDOCFLAGS="-D warnings" $(CARGO) doc --no-deps --all-features
+
+markdown: ## Markdown lint (markdownlint-cli2, as CI runs it)
+	npx --yes markdownlint-cli2@0.24.2
 
 demo: ## Generate terminal demo GIF using VHS
 	vhs .github/demo.tape

@@ -14,7 +14,7 @@ resolving *two incompatible `oxml` versions in one tree*, which fails
 with `expected oxml::tree::Document, found Document` — a message that
 takes a moment to recognise for what it is.
 
-```
+```text
 oxml
  ├── xmlschema
  │    ├── oxml-cli

@@ -73,6 +73,8 @@ step "conformance"    env OXML_REQUIRE_SUITE=1 \
   cargo "+$TOOLCHAIN" test -p oxml-conformance --release
 step "rustdoc"        env RUSTDOCFLAGS="-D warnings" cargo "+$TOOLCHAIN" doc --no-deps -p oxml --all-features
 step "READMEs match"  ./scripts/check-readmes-match.sh
+# The version the CI action bundles (see the `markdown` job in ci.yml).
+step "Markdown lint"  npx --yes markdownlint-cli2@0.24.2
 step "doc links"      python3 ./scripts/check-doc-links.py
 step "doc tests generated" bash -c '
   python3 scripts/generate-doc-tests.py >/dev/null &&

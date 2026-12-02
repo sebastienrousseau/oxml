@@ -57,7 +57,7 @@ that has been done, the commit says so.
 The XML Conformance Test Suite (`xmlts20130923`, 2,585 tests) is
 downloaded, verified against a pinned SHA-256, and run on every push.
 
-```
+```text
 overall  2557 pass, 0 fail, 0 panic, 28 unsupported, 0 blocked
          100% of 2557 decided (98.9% coverage of 2585)
 ```

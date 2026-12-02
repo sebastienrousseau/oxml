@@ -11,6 +11,9 @@ steps of 0.0.1 — see
 
 | Version | Notes |
 |---|---|
+| 0.0.18 | [notes](0.0.18.md) |
+| 0.0.17 | [notes](0.0.17.md) |
+| 0.0.13 | [notes](0.0.13.md) |
 | 0.0.12 | [notes](0.0.12.md) |
 | 0.0.11 | [notes](0.0.11.md), [readiness assessment](0.0.11-readiness.md) |
 | 0.0.10 | [notes](0.0.10.md) |
