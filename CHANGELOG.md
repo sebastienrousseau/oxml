@@ -10,7 +10,25 @@ core is at `0.0.X` then so is every satellite, so there is never a
 compatibility table to consult. Versions advance in `0.0.1` steps along
 the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
-## [0.0.18] - Unreleased
+## [0.0.19] - Unreleased
+
+### Changed
+
+- **No personal email address.** Security and conduct reports go
+  through GitHub's private vulnerability reporting, and the Cargo
+  `authors` field and SPDX headers name the GitHub noreply address.
+  `.github/allowed_signers` keeps the original key's principal, so the
+  0.0.17 tags still verify.
+- **Provenance on the release page.** Each GitHub release attaches the
+  build's SLSA attestation as `oxml-<version>.sigstore.json` (check it
+  with `gh attestation verify <file> --bundle`) and its in-toto envelope
+  as `oxml-<version>.intoto.jsonl`. The Checksums block lists every
+  attached asset; it used to leave out the `.sha256` file.
+- **Scorecard can read branch protection.** The Scorecard analysis uses
+  a read-only `SCORECARD_TOKEN` when the secret is set, so the
+  Branch-Protection check no longer ends in an internal error.
+
+## [0.0.18] - 2026-12-02
 
 ### Added
 
