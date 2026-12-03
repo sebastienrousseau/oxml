@@ -9,6 +9,9 @@ import subprocess
 import tempfile
 import unittest
 
+ROOT = Path(__file__).resolve().parent.parent
+PROVENANCE_NAME = "oxml"
+
 
 def extraction_command() -> str:
     workflow = Path(__file__).resolve().parent.parent / ".github/workflows/release.yml"
@@ -199,6 +202,51 @@ class RegistrySourceMetadata(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("oxml-0.0.11.cdx.json", result.stdout)
             self.assertIn("oxml-0.0.11.crate", result.stdout)
+
+
+class ReleaseProvenance(unittest.TestCase):
+    """The attestation ships as release assets; every asset is checksummed."""
+
+    def setUp(self):
+        self.workflow = (ROOT / ".github/workflows/release.yml").read_text()
+
+    def run_step(self, name, cwd, env):
+        body = self.workflow.split(f"      - name: {name}\n", 1)[1]
+        body = body.split("        run: |\n", 1)[1]
+        lines = []
+        for line in body.splitlines():
+            if line and not line.startswith("          "):
+                break
+            lines.append(line[10:])
+        script = "\n".join(lines).replace(
+            "${{ needs.preflight.outputs.version }}", "0.0.0")
+        subprocess.run(["bash", "-euo", "pipefail", "-c", script],
+                       cwd=cwd, env=env, check=True)
+
+    def test_bundle_and_envelope_are_attached(self):
+        self.assertIn("      - id: provenance\n"
+                      "        uses: actions/attest-build-provenance@",
+                      self.workflow)
+        envelope = {"payload": "e30=", "payloadType": "application/vnd.in-toto+json",
+                    "signatures": [{"sig": "AA=="}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp, "bundle.json")
+            bundle.write_text(json.dumps({
+                "mediaType": "application/vnd.dev.sigstore.bundle.v0.3+json",
+                "verificationMaterial": {}, "dsseEnvelope": envelope}))
+            Path(tmp, "dist").mkdir()
+            self.run_step("Attach the provenance", tmp,
+                          {**os.environ, "BUNDLE": str(bundle)})
+            dist = Path(tmp, "dist")
+            self.assertEqual((dist / f"{PROVENANCE_NAME}-0.0.0.sigstore.json").read_text(),
+                             bundle.read_text())
+            lines = (dist / f"{PROVENANCE_NAME}-0.0.0.intoto.jsonl").read_text().splitlines()
+            self.assertEqual([json.loads(line) for line in lines], [envelope])
+
+    def test_checksums_cover_every_asset(self):
+        compose = self.workflow.split("      - name: Compose the release page\n", 1)[1]
+        block = compose.split("echo '```text'\n", 1)[1].split("echo '```'\n", 1)[0]
+        self.assertEqual(block.strip(), "(cd dist && sha256sum -- *)")
 
 
 if __name__ == "__main__":
