@@ -13,7 +13,7 @@ workspace = true
 
 [dependencies]
 oxml = { path = "../crates/oxml" }
-sha2 = { version = "=0.11.1", default-features = false }
+sha2 = { version = "=0.11.3", default-features = false }
 
 # No `#[bench]` functions here, and the default libtest bench target
 # does not understand criterion's arguments:
