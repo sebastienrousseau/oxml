@@ -57,6 +57,7 @@ step "release inputs"  python3 scripts/test-release-highlights.py
 step "publish dry-run contract" python3 scripts/test-publish-dry-run.py
 step "clippy"         cargo "+$TOOLCHAIN" clippy --workspace --all-targets --all-features -- -D warnings
 step "tests"          cargo "+$TOOLCHAIN" test --workspace --all-features
+step "fuzz seed replay" bash scripts/fuzz-replay.sh
 step "tests minimal"  cargo "+$TOOLCHAIN" test -p oxml --no-default-features --locked
 step "tests no_std XPath" cargo "+$TOOLCHAIN" test -p oxml --no-default-features --features xpath,libm --locked
 step "no_std"         cargo "+$TOOLCHAIN" build -p oxml --no-default-features --features libm,xpath

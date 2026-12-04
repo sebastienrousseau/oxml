@@ -110,6 +110,19 @@ coverage from zero to roughly 900–1,100 per target.
 cargo +nightly fuzz run parse -- -max_total_time=300
 ```
 
+ClusterFuzzLite fuzzes the code each pull request changes for five
+minutes (`.github/workflows/fuzz.yml`). It builds the same targets from
+`.clusterfuzzlite/`, starting from the tracked seeds. The gate replays
+every tracked seed without the fuzzer or a nightly compiler, so a
+regression fails locally too:
+
+```bash
+make fuzz-replay
+```
+
+A crash input goes into `fuzz/seeds/<target>/` with its fix, and the
+replay keeps checking it from then on.
+
 ## Property tests
 
 Example-based tests check the cases someone thought of. Properties
