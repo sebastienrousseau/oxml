@@ -22,6 +22,10 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
   the stable toolchain, without cargo-fuzz, so an input that once
   found a bug stays checked.
 
+### Fixed
+
+- `doc/TESTING.md` lists all eight fuzz targets; it named five.
+
 ## [0.0.19] - 2026-12-03
 
 ### Changed
