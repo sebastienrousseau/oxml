@@ -91,7 +91,7 @@ accepts anything.
 
 ## Fuzzing
 
-Five libFuzzer targets:
+Eight libFuzzer targets:
 
 | Target | What it exercises |
 |---|---|
@@ -100,6 +100,9 @@ Five libFuzzer targets:
 | `parse_limits` | The parser with limits derived from the input |
 | `xpath_compile` | The expression parser |
 | `xpath_eval` | Evaluation against a fixed document |
+| `mutate` | A random sequence of mutations on a tree |
+| `stream` | The event reader against the tree parser |
+| `stream_chunked` | Reading from bytes, however they are chunked |
 
 Each has a **tracked seed corpus**. This matters more than it sounds:
 unseeded, the targets did 100,000 runs in under a second and covered
@@ -109,6 +112,19 @@ coverage from zero to roughly 900–1,100 per target.
 ```bash
 cargo +nightly fuzz run parse -- -max_total_time=300
 ```
+
+ClusterFuzzLite fuzzes the code each pull request changes for five
+minutes (`.github/workflows/fuzz.yml`). It builds the same targets from
+`.clusterfuzzlite/`, starting from the tracked seeds. The gate replays
+every tracked seed without the fuzzer or a nightly compiler, so a
+regression fails locally too:
+
+```bash
+make fuzz-replay
+```
+
+A crash input goes into `fuzz/seeds/<target>/` with its fix, and the
+replay keeps checking it from then on.
 
 ## Property tests
 

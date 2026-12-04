@@ -10,7 +10,23 @@ core is at `0.0.X` then so is every satellite, so there is never a
 compatibility table to consult. Versions advance in `0.0.1` steps along
 the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
-## [0.0.19] - Unreleased
+## [0.0.20] - Unreleased
+
+### Added
+
+- **Fuzzing on every pull request.** ClusterFuzzLite builds the fuzz
+  targets from `.clusterfuzzlite/` and fuzzes the code a pull request
+  changes for five minutes, starting from the tracked seeds.
+- **The gate replays the fuzz seeds.** `make fuzz-replay`, also a step
+  of `scripts/gate.sh`, runs every tracked seed through its target on
+  the stable toolchain, without cargo-fuzz, so an input that once
+  found a bug stays checked.
+
+### Fixed
+
+- `doc/TESTING.md` lists all eight fuzz targets; it named five.
+
+## [0.0.19] - 2026-12-03
 
 ### Changed
 

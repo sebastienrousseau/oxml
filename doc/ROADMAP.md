@@ -2,6 +2,9 @@
 
 # Roadmap
 
+> **Superseded on 2026-12-04** by [oxml Implementation Plan](../docs/IMPLEMENTATION-PLAN.md).
+> Kept until 2027-03-04 for links; do not act on it.
+
 Where the 10/10 plan stands. The sections from [Scorecard](#scorecard)
 down were measured on 2026-08-23 against `feat/v0.0.4` and are kept as
 the record of how the figures were reached; the section directly
