@@ -64,14 +64,14 @@
 
 ```toml
 [dependencies]
-oxml = "0.0.19"
+oxml = "0.0.20"
 ```
 
 Parsing only, without the XPath engine:
 
 ```toml
 [dependencies]
-oxml = { version = "0.0.19", default-features = false, features = ["std"] }
+oxml = { version = "0.0.20", default-features = false, features = ["std"] }
 ```
 
 From source:
