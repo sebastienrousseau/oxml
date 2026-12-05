@@ -22,9 +22,18 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
   the stable toolchain, without cargo-fuzz, so an input that once
   found a bug stays checked.
 
+### Changed
+
+- `sha2`, which only the conformance runner uses, moves to 0.11.3.
+- The ClusterFuzzLite base image moves to its current digest.
+
 ### Fixed
 
 - `doc/TESTING.md` lists all eight fuzz targets; it named five.
+- The release-highlights test only stands in a version for the
+  preflight output when the workflow produces one, so a step reading a
+  missing output now fails the test instead of shipping an empty
+  version.
 
 ## [0.0.19] - 2026-12-03
 
