@@ -22,6 +22,11 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
   301 to `/oxml/index.html`, responses carry security headers, and an
   unknown path gets a 404 page with status 404.
 
+### Changed
+
+- Images come from cloudcdn.pro: the README logo, the terminal demo (now
+  an animated WebP) and the rustdoc logo and favicon.
+
 ### Security
 
 - `serde_json`, which only `criterion` pulls in as a dev dependency,

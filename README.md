@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 OR MIT -->
 
 <p align="center">
-  <img src="https://oxmllib.com/assets/logo.svg" alt="oxml logo" width="128" />
+  <img src="https://cloudcdn.pro/oxml/v1/logos/oxml.svg" alt="oxml logo" width="128" />
 </p>
 
 <h1 align="center">oxml</h1>
@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/sebastienrousseau/oxml/main/.github/demo.gif" alt="oxml examples running in a terminal: parsing and querying with XPath, streaming events without a tree, and building a document" width="100%" />
+  <img src="https://cloudcdn.pro/oxml/v1/images/demo.webp" alt="oxml examples running in a terminal: parsing and querying with XPath, streaming events without a tree, and building a document" width="100%" />
 </p>
 
 ---
@@ -1043,7 +1043,8 @@ In summary:
 
 ## Documentation
 
-- [API documentation](https://docs.rs/oxml)
+- [API documentation](https://docs.rs/oxml), also at
+  [docs.oxmllib.com](https://docs.oxmllib.com/)
 - [User guide](https://oxmllib.com/): the oxml family manual at
   oxmllib.com
 - [CHANGELOG.md](https://github.com/sebastienrousseau/oxml/blob/main/CHANGELOG.md)
