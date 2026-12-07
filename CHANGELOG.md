@@ -10,7 +10,30 @@ core is at `0.0.X` then so is every satellite, so there is never a
 compatibility table to consult. Versions advance in `0.0.1` steps along
 the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
-## [0.0.20] - Unreleased
+## [0.0.21] - Unreleased
+
+### Added
+
+- **API reference at docs.oxmllib.com.** A documentation workflow
+  publishes the rustdoc API reference to `https://docs.oxmllib.com` on
+  Cloudflare Workers static assets through the shared pipelines
+  `docs.yml`: `main` deploys production, other pushed branches a
+  workers.dev preview, and pull requests build only. `/` answers with a
+  301 to `/oxml/index.html`, responses carry security headers, and an
+  unknown path gets a 404 page with status 404.
+
+### Changed
+
+- Images come from cloudcdn.pro: the README logo, the terminal demo (now
+  an animated WebP) and the rustdoc logo and favicon.
+
+### Security
+
+- `serde_json`, which only `criterion` pulls in as a dev dependency,
+  moves to 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650, with a
+  dev-dependency floor so no affected version resolves.
+
+## [0.0.20] - 2026-12-05
 
 ### Added
 

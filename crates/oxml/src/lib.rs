@@ -99,6 +99,10 @@
 //!   serialisation and streaming. Adds `tracing` with no default
 //!   features.
 
+#![doc(
+    html_logo_url = "https://cloudcdn.pro/oxml/v1/logos/oxml.svg",
+    html_favicon_url = "https://cloudcdn.pro/oxml/v1/favicon.ico"
+)]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 #![cfg_attr(not(feature = "std"), no_std)]

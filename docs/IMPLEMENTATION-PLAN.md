@@ -47,66 +47,70 @@ instructions only in the rendered artifact, never in the repository copy.
 | Field | Value |
 | --- | --- |
 | Status | Draft |
-| As of | 2026-12-04 |
-| Baseline | `sebastienrousseau/oxml` at `550e7c9` (`origin/main`), release 0.0.19; local `feat/v0.0.20` at `1845745` |
+| As of | 2026-12-05 |
+| Baseline | `sebastienrousseau/oxml` at `7332831`, tag `v0.0.20` (published 2026-12-05) |
 | Scope | The oxml lockstep family: oxml (core), oxml-json, oxml-wasm, xmlschema, oxml-cli, oxml-lsp, oxml-mcp and oxmllib.github.io (oxmllib.com) |
 | Owner | Sebastien Rousseau |
-| Next review | At the 0.0.20 release or 2027-01-03, whichever comes first |
-| Plan version | 2 (history in section 15) |
+| Next review | At the 0.0.21 release or 2027-01-04, whichever comes first |
+| Plan version | 4 (history in section 15) |
 | View | <https://claude.ai/artifact/L52qsxSRpgJjSHykbCRhmY> |
 
 ## 1. Status
 
-### Status on 2026-12-04
+### Status on 2026-12-05 (after the 0.0.20 release)
 
-All eight members shipped 0.0.19 on 2026-12-03 with signed tags, SLSA
-provenance assets and branch protection, and every hygiene count is zero
-apart from one deliberate Scorecard ceiling: plan v1's milestone M0
-(advisories, CodeQL, lockstep) is done. 0.0.20 is in progress on local
-`feat/v0.0.20` branches: ClusterFuzzLite on every pull request, a
-stable-toolchain fuzz seed replay in the gate, two release fixes and two
-site fixes. After 0.0.20 the plan turns to the two weakest categories,
-packaging (C5) and install UX (C3), to the site's open credibility work
-(P5) and then to the correctness and feature work carried from plan v1
-and `doc/ROADMAP.md`.
+0.0.20 (M10) is released on all 8 members: the seven crates are on
+crates.io and the site is live, each with a signed `v0.0.20` tag and a
+release page in the standard shape. Every member has zero open
+Dependabot, code-scanning and secret-scanning alerts, issues and pull
+requests, and green CI on `main`. Scorecard now scores
+Branch-Protection on all 7 crates (WP-SC5 DONE). One M10 item is left,
+and it is the owner's: revoking the old crates.io token (WP-SC1).
+Next is 0.0.21 (M11), supply-chain and community files and site
+credibility.
 
 | Measure | Value | How it was measured |
 | --- | --- | --- |
-| Release | 0.0.19 on all 8 members, published 2026-12-03 | `gh release view v0.0.19 -R sebastienrousseau/<repo> --json name,publishedAt`, 2026-12-04 (VERIFIED) |
-| Category average | 6.4 / 10 (15 categories scored, 1 excluded as unmeasured) | Section 7, scored 2026-12-04 |
-| OpenSSF Scorecard | 8.3 (oxml, oxml-wasm, oxml-cli, oxml-lsp, oxml-mcp), 8.2 (oxml-json, xmlschema), not published (site) | `https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/<repo>`, runs of 2026-12-03 and 2026-12-04 (VERIFIED) |
-| Open Dependabot alerts | 0 on all 8 | `gh api repos/sebastienrousseau/<repo>/dependabot/alerts?state=open --jq length`, 2026-12-04 (VERIFIED) |
-| Open code-scanning alerts | 1 (oxml-mcp `BranchProtectionID`, a section 8 ceiling); 0 elsewhere | `gh api .../code-scanning/alerts?state=open`, 2026-12-04 (VERIFIED) |
-| Open secret-scanning alerts, issues, PRs | 0, 0, 0 on all 8 | `gh api .../secret-scanning/alerts`, `gh issue list`, `gh pr list`, 2026-12-04 (VERIFIED) |
-| Default-branch CI | green on all 8 (latest run of each workflow on `main`) | `gh run list --branch main --limit 6`, 2026-12-04 (VERIFIED) |
-| crates.io downloads, all time | oxml 12,670; xmlschema 6,162; oxml-json 1,060; oxml-mcp 208; oxml-cli 187; oxml-lsp 166; oxml-wasm 154 | `https://crates.io/api/v1/crates/<name>`, 2026-12-04 (VERIFIED) |
+| Release | 0.0.20 on all 8 members, published 2026-12-05 (oxml and oxml-json 10:55, xmlschema and oxml-wasm 11:53, oxml-cli, oxml-lsp and oxml-mcp 12:33, site 12:44 UTC) | `gh release view v0.0.20 -R sebastienrousseau/<repo> --json publishedAt`; crates.io `max_version` 0.0.20 for all 7, 2026-12-05 (VERIFIED) |
+| Other publications | `ghcr.io/sebastienrousseau/oxml-mcp:0.0.20` present; MCP Registry lists `io.github.sebastienrousseau/oxml-mcp` 0.0.20 as latest; oxmllib.com serves 0.0.20 and the oxml-wasm 0.0.20 engine (SHA-256 `170e8317...`) | `docker manifest inspect`, `registry.modelcontextprotocol.io/v0/servers`, `curl` of the live site, 2026-12-05 (VERIFIED) |
+| Category average | 6.4 / 10 (15 categories scored, 1 excluded as unmeasured) | Section 7, scored 2026-12-04; not re-scored for this update |
+| OpenSSF Scorecard | 8.3 (oxml-mcp), 8.2 (the other 6 crates), not published (site) | `https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/<repo>`, runs of 2026-12-05 (VERIFIED). Below 10: Code-Review 0, Contributors 0, Signed-Releases 2 (1 of the last 5 releases carries signed artifacts), CII-Best-Practices 7, Branch-Protection 8 |
+| Open Dependabot alerts | 0 on all 8 | `gh api repos/sebastienrousseau/<repo>/dependabot/alerts?state=open --jq length`, 2026-12-05 (VERIFIED) |
+| Open code-scanning alerts | 0 on all 8 (the six `BranchProtectionID` alerts dismissed by the owner under D29) | `gh api .../code-scanning/alerts?state=open`, 2026-12-05 (VERIFIED) |
+| Open secret-scanning alerts, issues, PRs | 0, 0, 0 on all 8 | `gh api .../secret-scanning/alerts`, `gh issue list`, `gh pr list`, 2026-12-05 (VERIFIED) |
+| Default-branch CI | green on all 8 (latest run of each workflow on `main`) | `gh run list --branch main --limit 8`, 2026-12-05 (VERIFIED) |
+| crates.io downloads, all time | oxml 13,038; xmlschema 6,241; oxml-json 1,093; oxml-mcp 208; oxml-cli 187; oxml-lsp 167; oxml-wasm 155 | `https://crates.io/api/v1/crates/<name>`, 2026-12-05 (VERIFIED) |
 | oxml reverse dependencies | 11, none outside the maintainer's crates (ssg, rss-gen, sitemap-gen, metadata-gen, staticdatagen, wiserone and five family members) | `https://crates.io/api/v1/crates/oxml/reverse_dependencies`, 2026-12-04 (VERIFIED count; ownership as classified in plan v1, READ) |
 | W3C XML conformance (oxml) | 100% of 2,557 decided, 98.9% coverage of 2,585 | `doc/CONFORMANCE.md:24-25`, gated by the required `W3C conformance` job (READ) |
 | W3C XSD conformance (xmlschema) | 96.1% of decided tests in the 39,420-test suite | xmlschema `README.md:165`, gated by the required `W3C XSD conformance` job (READ) |
-| Complexity backlog | oxml 22, xmlschema 40, others 0 to 2 functions over a ceiling | `tail -n +2 complexity-baseline.tsv \| grep -c .`, 2026-12-04 (VERIFIED); oxml unchanged since plan v1 |
+| Complexity backlog | oxml 22, xmlschema 40, others 0 to 2 functions over a ceiling | `tail -n +2 complexity-baseline.tsv \| grep -c .`, 2026-12-04 (VERIFIED); 0.0.20 changed no library function |
 
 | Milestone or work item | State | Evidence | What is left |
 | --- | --- | --- | --- |
-| v1 M0 hygiene (WP-H1, WP-H2, WP-H3) | DONE | 0 Dependabot and 0 vulnerability alerts on all 8; oxml-mcp `rmcp` 3.12.0 and no `chrono` in `Cargo.lock`; every member at 0.0.19 (2026-12-04, VERIFIED) | Nothing |
+| v1 M0 hygiene (WP-H1, WP-H2, WP-H3) | DONE | 0 Dependabot and 0 vulnerability alerts on all 8 (2026-12-05, VERIFIED) | Nothing |
 | v1 M1, M3, M5 | DONE | as in plan v1 (WP-M1, WP-T1, WP-R0) | Nothing |
 | v1 M2 XPath proof | PARTIAL | semantics shipped 0.0.10 (WP-X1); no differential harness (F23) | WP-X2, WP-X3 |
 | v1 M4 streaming core | PARTIAL | `Core` at `stream/machine.rs:107` (WP-S1 DONE); no `futures-io` (F27) | WP-S2, WP-P1, WP-B1 |
-| v1 M6 differentiators | BLOCKED | none in `crates/oxml/src` (READ 2026-12-04) | D2, then WP-C1, WP-C2 |
+| v1 M6 differentiators | PARTIAL | none in `crates/oxml/src` (READ 2026-12-04); D2 option D defers C14N (WP-C1) | WP-C2 (function registry) |
 | v1 M7 ergonomics | PARTIAL | no `fn graft` (VERIFIED `grep`, 2026-12-04) | WP-E1, WP-E2 |
 | v1 M8 oxmllib.com | PARTIAL | F41 fixed, `SoftwareSourceCode` JSON-LD live; F42 to F49 partly open (section 6) | WP-W0 to WP-W4 |
 | v1 M9 layout, packaging, governance | OPEN | split into WP-D2, WP-G2, WP-G3, WP-SC2, WP-SC4, WP-I1, WP-I2, WP-K1 | All |
-| M10 / WP-F1 ClusterFuzzLite and seed replay | PARTIAL | signed commit "ci: fuzz pull requests with ClusterFuzzLite" on local `feat/v0.0.20` in all 7 crates (oxml `cd19122`); replay passes in all 7, ClusterFuzzLite build passes on the image's `nightly-2025-09-05` (2026-12-04, VERIFIED) | Push, release PR, the `Fuzz (ClusterFuzzLite)` check green |
-| M10 / WP-R2 release fixes already committed | PARTIAL | oxml `b9e5e7e`, oxml-json `30c6bdc`, re-signed from `8a09b6e` and `1d65a56` (`git log origin/main..`, 2026-12-04) | Push with the release PR |
-| M10 / WP-W5 site engine URLs and masthead | PARTIAL | oxmllib.github.io `c1b0478`, `7154b9c` on local `feat/v0.0.20` | Push with the release PR |
-| M10 / WP-P2 one plan for the family | PARTIAL | this file; superseded banner on `doc/ROADMAP.md` in all 7 crates (signed commits on local `feat/v0.0.20`, 2026-12-04) | Push with the release PRs |
-| M10 / WP-SC1 unused registry token | BLOCKED | `CARGO_REGISTRY_TOKEN` secret listed in all 7 crate repos | Owner deletes the secrets |
+| M10 / WP-F1 ClusterFuzzLite and seed replay | DONE | in all 7 crates, released in 0.0.20 (2026-12-05, VERIFIED) | Nothing |
+| M10 / WP-R2 release fixes | DONE | oxml `b9e5e7e`, oxml-json `30c6bdc`, released in 0.0.20 | Nothing |
+| M10 / WP-W5 site engine URLs and masthead | DONE | oxmllib.github.io PR #5 (`9db5d7a`), tag `v0.0.20`; the live playground loads `oxml_wasm_bg.wasm?v=0.0.20` and the masthead holds four page links (2026-12-05, VERIFIED) | Nothing |
+| M10 / WP-P2 one plan for the family | DONE | this file on `main`; superseded banner on `doc/ROADMAP.md` in all 7 crates | Delete the banners' files after 2027-03-04 |
+| M10 / WP-SC1 unused registry token | PARTIAL | `CARGO_REGISTRY_TOKEN` deleted from all 7 crate repositories; `gh secret list` shows only `SCORECARD_TOKEN` (2026-12-05, VERIFIED) | Owner revokes the token on crates.io; F68 changelog wording |
+| M10 / WP-SC5 Scorecard reads branch protection | DONE | Branch-Protection 8 on all 7 crates, Scorecard runs of 2026-12-05 (VERIFIED) | Nothing |
 | M11 to M17 | OPEN | Section 10 | All |
 
-**Next:** 0.0.20 (M10). First task: push the seven `feat/v0.0.20`
-branches and open one release PR per member.
+**Next:** 0.0.21 (M11). First task: open `feat/v0.0.21` in all 8
+members and start WP-SC2 (the supply-chain files the L3 declaration
+needs), carrying this plan on oxml's branch.
 
 ### Earlier status
 
+- 2026-12-05 (morning): plan v3, owner's decisions recorded; 0.0.20 release PRs for oxml and oxml-json merged, satellites pending.
+- 2026-12-04: plan v2 at oxml `550e7c9`, v0.0.19: 6.4 / 10 over 15 categories; 0.0.20 fuzzing work on local branches; decisions D2 to D7 and D16 to D22 open.
 - 2026-11-29: plan v1 (claude.ai artifact) at oxml `1f850d9`, v0.0.13: 6.1 / 10 over 13 categories; Security workflow red since 2026-11-12 on RUSTSEC-2026-0486, oxml-mcp advisories, family out of lockstep (0.0.13 to 0.0.16).
 - 2026-10-06: deep-dive audit at `70de300` (0.0.10 development), 17 critical or high defects reproduced; `doc/ROADMAP.md` set six milestones, 1, 3 and 5 shipped in 0.0.10.
 - 2026-10-05: oxmllib.com plan scored the site 6.5 / 10 on its own rubric; trust (3) and accuracy (4) lowest.
@@ -122,21 +126,7 @@ merge numbered them D1 to D15, and section 15 records the mapping.
 
 ### Open
 
-| ID | Question | Options | Recommendation | Blocks |
-| --- | --- | --- | --- | --- |
-| D2 | What are the commercial model and investment bounds (pillars 4 and 5), and does milestone M6 serve one? | A: open core (free parser, tree, XPath 1.0; paid C14N and XML-DSig pack); B: paid support and assurance for regulated users; C: hosted validation through oxml-mcp; D: none, a pure library | None: the repositories hold no evidence for any of them, and the owner's rule is to ask rather than assume. Until then build only free seams (function registry) that keep every option open | WP-C1, WP-C2, WP-K1 ordering |
-| D3 | C14N and signatures: build on our tree, or wrap `xml-sec`? | A: C14N 1.0, 1.1 and Exclusive in oxml, cryptography through `xml-sec`; B: implement cryptography too | A: AGENTS.md 11.3 keeps cryptographic primitives as vetted dependencies | WP-C1 |
-| D4 | Build `oxml-serde` now? | A: an eighth crate now; B: defer until a user asks; C: drop | B: nobody has asked for it (no issue open, 2026-12-04) | WP-E2 |
-| D5 | Site visual direction | A: the dark editorial redesign from the 2026-10-05 site plan; B: keep the current theme and spend the effort on proof pages | B first, A only after the proof gates hold | WP-W3 |
-| D6 | Site analytics | A: self-hosted cookieless analytics; B: none, Search Console and crates.io only | A only if cookieless and self-hosted, else B; P8 stays unmeasured until one is chosen (no analytics script on `/`, VERIFIED 2026-12-04) | WP-W1, P8 |
-| D7 | One English variant | A: British (-ise, matching `serialise` in the API); B: American | A: the public API already uses `SerialiseOptions`; two test files differ only in spelling (F34) | WP-D2 |
-| D16 | Rename `doc/` to `docs/` in all 8 members, as REPO-STANDARD.md category 2 requires? | A: rename everywhere in one release, with the link check updated; B: keep `doc/` and record the exception in an ADR; C: rename the core only | A: one move per repository, checked by the existing `check-doc-links.py`; external links to `doc/` on GitHub break, so release notes say so | WP-D2 |
-| D17 | Which binaries ship pre-built, for which targets? | A: oxml-cli, oxml-mcp, oxml-lsp on linux gnu and musl (x86_64, aarch64), macOS (both), Windows; B: oxml-cli only; C: none, `cargo install` only | A for oxml-cli first, then the two servers, because editors and MCP clients install binaries rather than build them | WP-I2 |
-| D18 | Which packaging channels first? | Homebrew tap; nixpkgs or a flake; AUR; deb and rpm; npm for oxml-wasm; a GHCR image for oxml-mcp | Homebrew tap and npm first (the two audiences with no Rust toolchain), deb and rpm after; each new registry is an owner action | WP-K1 |
-| D19 | Turn on GitHub immutable releases? | A: on now; B: on after the release workflow creates a draft, audits it and then publishes; C: keep off | B: AGENTS.md section 3 invariant 5 edits a release after publishing, which an immutable release refuses | WP-SC7 |
-| D20 | Where does the absolute throughput figure come from? | A: an owner-run quiet machine; B: a paid larger GitHub runner; C: publish ratios only and drop the absolute claim | C unless the owner has a quiet machine: `scripts/record-throughput.sh` has refused on every attempt since 0.0.6 (`doc/BENCHMARKS.md:6`) | WP-B1 |
-| D21 | Approve `cargo-vet` as a CI tool (AGENTS.md section 11)? | A: approve; B: keep `cargo deny` and `cargo audit` only and record why | A for the three crates with the largest lockfiles (oxml-mcp 117, oxml 101, xmlschema 53 registry packages) | WP-SC4 |
-| D22 | Which differentiator ships first, once D2 allows? | C14N; an XPath function registry; a streaming XPath subset; an event writer | The function registry first (a free seam under D2), C14N first once D2 names a buyer (INFERRED from plan v1's ordering) | WP-C1, WP-C2 |
+None. Every decision of plan v2 was made on 2026-12-05.
 
 ### Made
 
@@ -156,7 +146,21 @@ merge numbered them D1 to D15, and section 15 records the mapping.
 | D25 | No personal email: GitHub noreply for authorship, GitHub private vulnerability reporting for security and conduct reports | 2026-12-03 | Done in 0.0.19; private vulnerability reporting enabled on all 8 (`gh api .../private-vulnerability-reporting`, VERIFIED 2026-12-04) |
 | D26 | Scorecard 9 or more (C7.L3) is unreachable for a solo maintainer (Code-Review, Contributors) and is an accepted ceiling | 2026-12-03 | Section 8; C7 cannot reach 10 |
 | D27 | `SCORECARD_TOKEN`: a fine-grained PAT, Administration read-only, expiring 2027-03-03 | 2026-12-03 | Risk in section 12; renewal before 2027-03-03 |
-| D28 | Branch protection on all 8 mains: 1 approval, last-push approval, signed commits, strict checks, admin bypass | 2026-12-03 | Section 8 (oxml-mcp alert #1); release PRs merge with `--admin` |
+| D28 | Branch protection on all 8 mains: 1 approval, last-push approval, signed commits, strict checks, admin bypass | 2026-12-03 | Section 8 (the `BranchProtectionID` alerts); release PRs merge with `--admin` |
+| D2 | Commercial model: none. The family is a pure open-source library (option D); no paid tier, no gated feature | 2026-12-05 | Section 4; WP-C1 DEFERRED; work is justified by adoption and proof |
+| D3 | C14N, if built, in oxml; cryptography through `xml-sec` (option A) | 2026-12-05 | WP-C1, when a user asks for it |
+| D4 | `oxml-serde` deferred until a user asks (option B) | 2026-12-05 | WP-E2 DEFERRED |
+| D5 | Keep the current site theme; spend the effort on proof pages (option B) | 2026-12-05 | WP-W3 under option B |
+| D6 | Site analytics only if cookieless and self-hosted, otherwise none | 2026-12-05 | WP-W1; P8 stays excluded until a source exists |
+| D7 | British English (option A), matching `SerialiseOptions` | 2026-12-05 | WP-D2 |
+| D16 | Rename `doc/` to `docs/` in all 8 members in one release (option A) | 2026-12-05 | WP-D2 OPEN; release notes list the moved paths |
+| D17 | Pre-built binaries: oxml-cli first, then oxml-lsp and oxml-mcp, for Linux gnu and musl (x86_64, aarch64), macOS (both) and Windows (option A) | 2026-12-05 | WP-I2 OPEN |
+| D18 | Packaging: a Homebrew tap and npm for oxml-wasm first, deb and rpm after; each new registry account is the owner's | 2026-12-05 | WP-K1 OPEN |
+| D19 | Immutable releases after the workflow drafts, audits and then publishes (option B) | 2026-12-05 | WP-SC7 |
+| D20 | Publish ratios only; drop the absolute throughput claim (option C) | 2026-12-05 | WP-B1 OPEN as a documentation change |
+| D21 | `cargo-vet` approved as a CI tool for oxml-mcp, oxml and xmlschema (option A) | 2026-12-05 | WP-SC4 OPEN |
+| D22 | First differentiator: the XPath function registry; C14N stays deferred under D2 | 2026-12-05 | WP-C2 first in M16 |
+| D29 | The `BranchProtectionID` Scorecard alerts are dismissed as "won't fix", citing D26 and D28; only the owner dismisses | 2026-12-05 | Owner action in six repositories; section 8 |
 
 ## 3. Summary
 
@@ -183,11 +187,11 @@ merge numbered them D1 to D15, and section 15 records the mapping.
 
 | Pillar | Answer |
 | --- | --- |
-| What | XML parsing, XPath 1.0 and XSD validation in safe Rust, with XXE impossible by construction (no file or socket code in the parser, `doc/ROADMAP.md` scorecard, READ), and the same engine reachable from a shell, an editor, a browser and an LLM agent. A paid tier could begin at C14N and signature verification, extension function packs through a registry, or hosted validation through oxml-mcp; none is decided (D2). |
+| What | XML parsing, XPath 1.0 and XSD validation in safe Rust, with XXE impossible by construction (no file or socket code in the parser, `doc/ROADMAP.md` scorecard, READ), and the same engine reachable from a shell, an editor, a browser and an LLM agent. There is no paid tier (D2 option D, 2026-12-05). |
 | Why us | The W3C XML and XSD conformance ratchets gated in CI, eight fuzz targets required on every oxml pull request, and the maintainer's ISO 20022 work in the pain001 family (AGENTS.md section 3, READ), a natural first consumer. |
 | Why now | MCP's 2026-07-28 specification is new and oxml-mcp is gated against it by passmcp (D24); oxml-mcp holds a Glama listing graded A on 2026-12-03 (CLAIMED, owner's notes). Plan v1 cited libxml2 losing its maintainer in 2025, quick-xml RUSTSEC-2026-0194 and -0195 (July 2026), ISO 20022 on Swift since November 2025 and the German e-invoicing mandate of January 2027 (CLAIMED, not re-checked). |
-| Why this investment | Not defined (D2). This plan limits itself to work that makes existing claims checkable or makes the tools installable without a Rust toolchain; M6 does not start until D2 names a buyer. |
-| Expected returns | Not defined (D2). Measurable adoption today: crates.io downloads and reverse dependencies (section 1), 0 outside the maintainer's own crates. |
+| Why this investment | Adoption and trust, not revenue (D2 option D). Work earns its place by making an existing claim checkable or by making the tools installable without a Rust toolchain; C14N and signatures wait for a user who asks. |
+| Expected returns | None monetary (D2 option D). The measure is adoption: crates.io downloads and reverse dependencies outside the maintainer's own crates (0 on 2026-12-04, section 1). |
 
 **Not in scope commercially:** telemetry in any member, network fetching
 in the parser, licence changes to the existing MIT and Apache-2.0
@@ -570,7 +574,7 @@ committed locally ride the same release. Nothing breaks callers.
 
 #### WP-F1. ClusterFuzzLite and stable seed replay in every crate
 
-- **State:** PARTIAL (`.clusterfuzzlite/`, `.github/workflows/fuzz.yml`, `scripts/fuzz-replay.sh`, `scripts/fuzz-seeds.sh` committed and signed on local `feat/v0.0.20` in all 7 crates with the CHANGELOG `[0.0.20]` entry; replay and ClusterFuzzLite build VERIFIED locally 2026-12-04; not pushed)
+- **State:** DONE (`.clusterfuzzlite/`, `.github/workflows/fuzz.yml`, `scripts/fuzz-replay.sh`, `scripts/fuzz-seeds.sh` in all 7 crates, `Fuzz (ClusterFuzzLite)` passing on each release PR; released in 0.0.20 on 2026-12-05, VERIFIED)
 - **Problem:** F67.
 - **Change:** ClusterFuzzLite build and `code-change` run on every pull request from the tracked seeds; `make fuzz-replay` and a `fuzz seed replay` gate step run every seed on stable without cargo-fuzz.
 - **Files:** `.clusterfuzzlite/{Dockerfile,build.sh,project.yaml}`, `.github/workflows/fuzz.yml`, `scripts/fuzz-replay.sh`, `scripts/fuzz-seeds.sh`, `scripts/gate.sh`, `Makefile`, `doc/TESTING.md`, `.github/dependabot.yml`.
@@ -589,7 +593,7 @@ make fuzz-replay
 
 #### WP-R2. Release fixes committed on the 0.0.20 branches
 
-- **State:** PARTIAL (oxml `b9e5e7e` "test: resolve only real outputs in the provenance test"; oxml-json `30c6bdc` "fix: name the provenance assets with the version"; re-signed 2026-12-04, unpushed)
+- **State:** DONE (oxml `b9e5e7e` "test: resolve only real outputs in the provenance test"; oxml-json `30c6bdc` "fix: name the provenance assets with the version"; released in 0.0.20 on 2026-12-05, VERIFIED)
 - **Problem:** the provenance test resolved paths that are not real outputs (oxml); oxml-json's provenance assets did not carry the version (commit subjects, READ).
 - **Change:** as committed.
 - **Files:** as in each commit.
@@ -608,14 +612,14 @@ oxml-json-<version>.sigstore.json, oxml-json-<version>.intoto.jsonl
 
 #### WP-W5. Versioned playground engine URLs and masthead on oxmllib.com
 
-- **State:** PARTIAL (`c1b0478` "fix: version the playground engine URLs", `7154b9c` "fix: keep the masthead to one row on laptops" on local `feat/v0.0.20`; unpushed)
+- **State:** DONE (oxmllib.github.io PR #5, merged as `9db5d7a` and tagged `v0.0.20` on 2026-12-05; the two commits were re-signed as `1a23fb8` and `51b4cb6` before the push; the live playground loads both engine files with `?v=0.0.20`, VERIFIED)
 - **Problem:** the playground's WebAssembly engine URLs were not versioned, so a 7-day Cloudflare cache could serve an old engine after a release (CLAIMED, owner's notes).
 - **Change:** as committed.
 - **Files:** site layouts and playground content, per the commits.
 - **Interface:** engine URLs carry the family version.
 
 ```text
-/playground/oxml_wasm_bg.wasm?v=0.0.20 (shape INFERRED; see c1b0478)
+/assets/wasm/oxml_wasm_bg.wasm?v=0.0.20 (VERIFIED on the live site, 2026-12-05)
 ```
 
 - **Test first:** the site's `make check` against a build that references an unversioned URL.
@@ -627,7 +631,7 @@ oxml-json-<version>.sigstore.json, oxml-json-<version>.intoto.jsonl
 
 #### WP-P2. One implementation plan for the family
 
-- **State:** PARTIAL (this file; superseded banner on `doc/ROADMAP.md` in all 7 crates, 2026-12-04; unpushed)
+- **State:** DONE (this file on oxml `main`; superseded banner on `doc/ROADMAP.md` in all 7 crates, merged for 0.0.20)
 - **Problem:** F54; plan v1 lived only as a claude.ai artifact, so this file becomes plan version 2 of it.
 - **Change:** add the superseded banner, pointing to this file, to `doc/ROADMAP.md` in oxml-json, oxml-wasm, oxml-cli, oxml-lsp, oxml-mcp and xmlschema; their open items are carried into WP-X7 to WP-X11; the artifact of the same name is republished from this file.
 - **Files:** `doc/ROADMAP.md` in six satellites.
@@ -646,7 +650,7 @@ oxml-json-<version>.sigstore.json, oxml-json-<version>.intoto.jsonl
 
 #### WP-SC1. Remove the unused registry token
 
-- **State:** BLOCKED (owner action: deleting a repository secret)
+- **State:** PARTIAL (secret deleted from all 7 repositories on 2026-12-05, VERIFIED; owner action left: revoke the token on crates.io)
 - **Problem:** F53, F68.
 - **Change:** delete `CARGO_REGISTRY_TOKEN` from the 7 crate repositories and revoke it on crates.io; keep Trusted Publishing as the only path.
 - **Files:** none (repository settings).
@@ -665,7 +669,7 @@ gh secret delete CARGO_REGISTRY_TOKEN -R sebastienrousseau/<repo>
 
 #### WP-SC5. Confirm Scorecard reads branch protection
 
-- **State:** NEXT (Branch-Protection -1 on five crates at the 2026-12-03 run)
+- **State:** DONE (Branch-Protection 8 on all 7 crates at the 2026-12-05 runs, VERIFIED)
 - **Problem:** F55.
 - **Change:** confirm the next scheduled Scorecard run scores Branch-Protection on all 7; if it still errors, check the token's repository access.
 - **Files:** `.github/workflows/scorecard.yml` only if the check fails.
@@ -728,7 +732,7 @@ python3 scripts/check-dependencies.py   # fails if Cargo.lock gains a package
 
 #### WP-SC4. Dependency provenance policy
 
-- **State:** BLOCKED (D21)
+- **State:** OPEN (D21 option A: `cargo vet`)
 - **Problem:** F57.
 - **Change:** `cargo vet` with imported audit sets for oxml, xmlschema and oxml-mcp, exemptions regenerated on each dependency change; or an ADR stating why `cargo deny` and `cargo audit` suffice.
 - **Files:** `supply-chain/`, `ci.yml`, an ADR.
@@ -848,7 +852,7 @@ gets its URL, title and CI quality gates.
 
 #### WP-D2. Normalise docs layout and remove drift
 
-- **State:** BLOCKED (D16, D7)
+- **State:** OPEN (D16 option A, D7 option A)
 - **Problem:** F33, F34, F40, F60.
 - **Change:** `git mv doc docs` in each member with link and script path fixes; delete `doc/HANDOVER.md` (its lessons move to `DEVELOPMENT.md`, WP-G2); merge the two attribute-normalisation test files; codespell with a British-spelling list (D7); `ARCHITECTURE.md` for oxml-mcp.
 - **Files:** `doc/` to `docs/`; `README.md`; `scripts/*.py`; `crates/oxml/tests/attribute_normali*.rs`; `.codespellrc`.
@@ -868,7 +872,7 @@ doc/ROADMAP.md -> docs/ROADMAP.md
 #### WP-W1. Site foundations: clean URLs, titles, CI quality gates
 
 - **State:** PARTIAL (`SoftwareSourceCode` and `SoftwareApplication` JSON-LD live, hreflang and sitemap live; `?lang=` links, em-dash title, no Lighthouse or axe CI remain, VERIFIED 2026-12-04)
-- **Problem:** F45, F46, F47; analytics undecided (D6). F50 moved to WP-W6.
+- **Problem:** F45, F46, F47; analytics only if cookieless and self-hosted (D6). F50 moved to WP-W6.
 - **Change:** drop `?lang=` from `_layouts/header.html:37-38`; a homepage title without an em dash, under 60 characters; Lighthouse CI with the P7 budgets and axe on every page as hard failures; restructure docs into tutorials, how-to, reference and explanation; analytics per D6.
 - **Files:** `_layouts/header.html`, `_layouts/*`, `content/index.md`, `.github/workflows/pages.yml`, `lighthouserc.json`.
 - **Interface:** URLs `/` and `/fr/` only; old `?lang=` forms redirect.
@@ -911,7 +915,7 @@ make DESTDIR=/tmp/stage PREFIX=/usr/local install
 
 #### WP-I2. Pre-built binaries and a release dry run
 
-- **State:** BLOCKED (D17)
+- **State:** OPEN (D17 option A, oxml-cli first)
 - **Problem:** F61.
 - **Change:** a build matrix for the D17 targets producing archives with binary, manpage, completions and licences, each in the checksums and provenance; a `workflow_dispatch` input that runs everything except upload.
 - **Files:** `.github/workflows/release.yml` in oxml-cli, then oxml-lsp and oxml-mcp.
@@ -930,7 +934,7 @@ oxml-cli-0.0.23-x86_64-unknown-linux-musl.tar.gz
 
 #### WP-SC7. Signed and immutable releases
 
-- **State:** OPEN (rises with each release; immutability waits on D19)
+- **State:** OPEN (rises with each release; immutability under D19 option B)
 - **Problem:** F56.
 - **Change:** keep provenance on every release (Signed-Releases reaches 10 when the last five releases all carry it, at 0.0.23 by INFERRED count); if D19 is B, create releases as drafts, audit, publish, and enable immutable releases.
 - **Files:** `.github/workflows/release.yml`.
@@ -953,7 +957,7 @@ The channels chosen in D18, and site proof pages generated from CI.
 
 #### WP-K1. Packaging channels
 
-- **State:** BLOCKED (D2, D18)
+- **State:** OPEN (D18: Homebrew tap and npm first)
 - **Problem:** F62.
 - **Change:** `pkg/` per chosen channel, `docs/packaging.md` for packagers, and a CI job installing each package in a container; publishing to a new registry is an owner action.
 - **Files:** `pkg/`, `docs/packaging.md`, `.github/workflows/packaging.yml`.
@@ -1074,7 +1078,7 @@ pub fn source_offset(&self) -> Option<usize>;
 
 #### WP-B1. Absolute throughput
 
-- **State:** BLOCKED (D20; F32 open since 0.0.6)
+- **State:** OPEN (D20 option C: ratios only; F32 open since 0.0.6)
 - **Problem:** only ratios exist.
 - **Change:** per D20, record MB/s with `scripts/record-throughput.sh` on a quiet host with hardware, Rust version and date, feeding WP-W2; or mark the absolute figure DROPPED and say so in `doc/BENCHMARKS.md`, the README and the site.
 - **Files:** `doc/BENCHMARKS.md`, `README.md`, `benches/`.
@@ -1131,12 +1135,12 @@ overall  2585 decided  (target), or 2557 with the boundary recorded
 
 ### Milestone M16 (0.0.26): plan v1 milestones M6 and M7
 
-Differentiators wait for D2; the function registry is a free seam and
-`graft` needs no decision. Additive.
+D2 option D defers C14N; the function registry (D22) and `graft` go
+ahead. Additive.
 
 #### WP-C1. C14N 1.0, 1.1 and Exclusive
 
-- **State:** BLOCKED (D2, D3, D22)
+- **State:** DEFERRED (D2 option D: no buyer; built under D3 option A if a user asks)
 - **Problem:** regulated pipelines (ISO 20022, PEPPOL, SAML) need canonicalisation before signature verification; oxml has none (`grep -ri c14n` finds only XPath "canonical" rendering, READ 2026-12-04).
 - **Change:** `oxml::c14n` over the tree and serialiser; signature verification through `xml-sec` (D3 option A), possibly as a separate crate; a consumer such as an oxml-cli `canonicalise` command.
 - **Files:** `crates/oxml/src/c14n/*` or a new `oxml-c14n` crate.
@@ -1155,7 +1159,7 @@ pub fn canonicalise(doc: &Document, root: NodeId, mode: C14nMode, out: &mut impl
 
 #### WP-C2. Function registry, streaming XPath subset, event writer, LSP hooks
 
-- **State:** OPEN (the registry is a free seam; the rest waits on D2)
+- **State:** OPEN (the registry first, D22)
 - **Problem:** functions dispatch through a compile-time enum with no extension point; no streaming XPath for oxml-cli and oxml-mcp; no event writer; no incremental re-parse for oxml-lsp.
 - **Change:** a `FunctionRegistry` consulted by `EvalContext`; `XPath::is_streamable` and `StreamMatcher`; `stream::Writer`; re-parse hooks; each ships with a consumer in the family.
 - **Files:** `crates/oxml/src/xpath/{context,functions}.rs`, `stream/writer.rs`.
@@ -1193,7 +1197,7 @@ pub fn graft(&mut self, parent: NodeId, source: &Document, root: NodeId) -> Resu
 
 #### WP-E2. oxml-serde
 
-- **State:** BLOCKED (D4; deferred by recommendation)
+- **State:** DEFERRED (D4 option B)
 - **Problem:** no serde path from XML to Rust types; it must not enter the core (D9).
 - **Change:** a new crate depending on oxml, joining the lockstep family.
 - **Files:** a new repository `oxml-serde`.
@@ -1314,7 +1318,7 @@ pub enum Json { Number(f64), /* plus an exactness signal, shape to be decided */
 #### WP-W3. Site experience: homepage, playground, design tokens
 
 - **State:** PARTIAL (playground share links and CLI hints, `llms.txt`, per plan v1; not re-verified beyond the live pages in section 5)
-- **Problem:** plan v1's homepage order and component list are not fully in place; design direction open (D5).
+- **Problem:** plan v1's homepage order and component list are not fully in place; design direction decided (D5 option B).
 - **Change:** under D5 option B, apply the homepage order and components (code block with copy and run, URL-synced tabs, limitation callouts, status badges, proof cards) on the current theme; a starter gallery; one-line MCP install configs. Under option A, add the dark editorial tokens after WP-W2 holds.
 - **Files:** `content/index.md`, `content/playground.md`, `_layouts/*`.
 - **Interface:** playground URL fragment format.
@@ -1374,18 +1378,17 @@ python3 scripts/check-complexity.py
 
 | Release | Milestone | Work packages | Breaking | Categories lifted | Target |
 | --- | --- | --- | --- | --- | --- |
-| 0.0.20 | M10 | F1, R2, W5, P2, SC1, SC5, Q1 | No | C6, C10, C2 | next |
-| 0.0.21 | M11 | SC2, SC3, SC4, SC6, G2, G3, W0, W6, Q1 | No | C7, C8, C1, P5 | 2026-12 (INFERRED) |
+| 0.0.20 | M10 | F1, R2, W5, P2, SC1, SC5, Q1 | No | C6, C10, C2 | released 2026-12-05 (SC1 waits on the owner) |
+| 0.0.21 | M11 | SC2, SC3, SC4, SC6, G2, G3, W0, W6, Q1 | No | C7, C8, C1, P5 | next, 2026-12 (INFERRED) |
 | 0.0.22 | M12 | D2, W1, Q1 | Repository paths only | C2, P4, P6, P7 | 2027-01 (INFERRED) |
 | 0.0.23 | M13 | I1, I2, SC7, Q1 | No | C3, C4 | 2027-01 (INFERRED) |
 | 0.0.24 | M14 | K1, W2, Q1 | No | C5, P5 | 2027-02 (INFERRED) |
 | 0.0.25 | M15 | X2, X3, S2, P1, B1, X12, X13, Q1 | Yes (planned: `ErrorKind::Io`, ATTLIST defaults, X12 output stability) | C9, C11, C6 | 2027-02 (INFERRED) |
-| 0.0.26 | M16 | C1, C2, E1, E2, Q1 | No (additive) | C9 | after D2 |
+| 0.0.26 | M16 | C2, E1, Q1 (C1 and E2 deferred) | No (additive) | C9 | 2027-03 (INFERRED) |
 | 0.0.27 onward | M17 | X7 to X11, W3, W4, Q1 | X8, X11 possible | product features, P8 | one satellite per release |
 
-**This week:** push the seven `feat/v0.0.20` branches with WP-F1,
-WP-R2, WP-W5 and WP-P2; owner deletes `CARGO_REGISTRY_TOKEN` (WP-SC1);
-republish the artifact as plan version 2.
+**This week:** owner revokes the old crates.io token (WP-SC1); open
+`feat/v0.0.21` in all 8 members and start M11 with WP-SC2.
 
 ## 12. Risks
 
@@ -1397,11 +1400,11 @@ republish the artifact as plan version 2.
 | Lockstep releases of 8 members each cost a release in unchanged members | High | Low | Scripted release order (core, then xmlschema, oxml-wasm, oxml-lsp, then oxml-cli, oxml-mcp, then site) | A member left at an older version |
 | ClusterFuzzLite finds crashes that block the 0.0.20 release | Medium | Medium | Fix forward on the branch; commit each crashing input as a seed | A red ClusterFuzzLite job |
 | The differential harness finds many differences and delays 0.0.25 | Medium | Medium | Known-differences file with reasons; ship the job non-blocking first, then required | More than 20 unexplained differences |
-| M6 built without a buyer | Medium | High | D2 gate; only free seams first | Work on C14N starts before D2 |
+| C14N or signature work starts with no user asking | Low | High | D2 option D; WP-C1 DEFERRED | A C14N branch without an issue asking for it |
 | Site redesign displaces proof work | Medium | Medium | D5 option B; proof gates before design | Design PRs before WP-W2 is DONE |
-| The `doc/` to `docs/` move breaks inbound links | Medium | Low | D16 option B is available; release notes list it | Owner's choice in D16 |
+| The `doc/` to `docs/` move breaks inbound links | Medium | Low | Release notes list the moved paths (D16 option A) | A 404 reported on a `doc/` link |
 | New packaging channels add maintenance per release | Medium | Medium | D18 limits channels; generated from the release build | A channel lagging a release |
-| A stored registry token leaks before deletion | Low | High | WP-SC1 | Any crates.io publish not from `release.yml` |
+| The old crates.io token is used before it is revoked | Low | High | Secrets deleted 2026-12-05; owner revokes it (WP-SC1) | Any crates.io publish not from `release.yml` |
 
 ## 13. Not in this plan
 
@@ -1412,7 +1415,8 @@ republish the artifact as plan version 2.
 - An `ns_map!` macro (D10).
 - zh-CN, Japanese or German site translations until a named reviewer exists (2026-10-05 site plan rule).
 - Carousels, 3D or WebGL heroes, auto-playing video and chat widgets on the site; copying another brand's typeface, colours or imagery.
-- Telemetry or network calls in any crate; monetisation work until D2 is decided.
+- Telemetry or network calls in any crate; any paid tier or gated feature (D2 option D).
+- C14N and XML signatures until a user asks for them (D2, D22).
 
 ## 14. Definition of done
 
@@ -1434,11 +1438,13 @@ The plan is complete when:
 - AGENTS.md: `~/Code/AGENTS.md` (read 2026-12-04).
 - Website standard: `~/Code/WEBSITE-STANDARD.md` (read 2026-12-04).
 - Superseded plan: `doc/ROADMAP.md` at `8a09b6e` (read 2026-12-04), and the six satellite `doc/ROADMAP.md` files (read 2026-12-04).
-- OpenSSF Scorecard API: <https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/oxml> (read 2026-12-04).
-- crates.io API: <https://crates.io/api/v1/crates/oxml> (read 2026-12-04).
+- OpenSSF Scorecard API: <https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/oxml> (read 2026-12-05).
+- crates.io API: <https://crates.io/api/v1/crates/oxml> (read 2026-12-05).
 - Live site <https://oxmllib.com/> (fetched 2026-12-04); GitHub REST API, `sebastienrousseau/*` repositories (read 2026-12-04).
 
 | Plan version | Date | Change |
 | --- | --- | --- |
 | 1 | 2026-11-29 | First plan on the standard template, published as the claude.ai artifact; merged the 2026-10-06 audit, the ergonomics premise check and the 2026-10-05 oxmllib.com plan; audit at `1f850d9`, v0.0.13 |
 | 2 | 2026-12-04 | Moved to `docs/IMPLEMENTATION-PLAN.md`; re-verified every v1 item at `550e7c9` (`origin/main`) and `feat/v0.0.20`, v0.0.19; merged `doc/ROADMAP.md` and the six satellite roadmaps; scored family-wide. ID mapping from the unmerged draft of this version: decisions D1 to D15 became D2, D16 to D22, D1 and D23 to D28 in that order; findings F1 to F28 became F53 to F68 or merged into F23, F27, F32, F35, F36, F37, F39, F40 and F50; work packages as listed at the top of section 10 |
+| 3 | 2026-12-05 | Recorded the owner's decisions D2 to D7, D16 to D22 and D29 (D2 option D, the rest as recommended); rewrote status, commercial lens, work-package states, release map and risks to match; WP-F1, WP-R2 and WP-P2 DONE, WP-SC1 PARTIAL |
+| 4 | 2026-12-05 | Status after the 0.0.20 release on all 8 members: WP-W5 and WP-SC5 DONE, WP-SC1 waits only on the token revocation; measures re-taken; release map and next step moved to 0.0.21 |
