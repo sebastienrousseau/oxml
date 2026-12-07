@@ -57,6 +57,9 @@ proptest = "1"
 criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
 quick-xml = "0.42"
 roxmltree = "0.21"
+# Not used directly: criterion pulls it in. The floor keeps RUSTSEC-2026-0649
+# and RUSTSEC-2026-0650 (fixed in 1.0.157) out of the lockfile.
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 
 [[bench]]
 name = "parse"
