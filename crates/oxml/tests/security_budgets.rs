@@ -572,3 +572,36 @@ fn serialising_a_deep_built_tree_does_not_exhaust_the_stack() {
         String::from_utf8_lossy(&output.stderr)
     );
 }
+
+#[test]
+fn stream_duplicate_attribute_check_is_not_quadratic() {
+    // The tree parser moved wide elements to a set for RUSTSEC-2026-0194;
+    // the streaming reader still compared each attribute with every
+    // earlier one.
+    let (done, wait) = std::sync::mpsc::channel();
+    let _worker = std::thread::spawn(move || {
+        let attrs: String = (0..16_000).fold(String::new(), |mut s, i| {
+            let _ = write!(s, " a{i}=''");
+            s
+        });
+        let input = format!("<r>{}</r>", format!("<x{attrs}/>").repeat(20));
+        let mut reader =
+            oxml::stream::Reader::with_limits(&input, Limits::permissive())
+                .unwrap();
+        let mut events = 0;
+        while reader.next_event().unwrap().is_some() {
+            events += 1;
+        }
+        let duplicate = format!("<r a='1'{attrs} a='2'/>");
+        let mut reader =
+            oxml::stream::Reader::with_limits(&duplicate, Limits::permissive())
+                .unwrap();
+        let refused = reader.next_event().map(|_| ()).map_err(|e| e.kind);
+        let _ = done.send((events, refused));
+    });
+    let (events, refused) = wait
+        .recv_timeout(std::time::Duration::from_secs(20))
+        .expect("checking attributes must not take quadratic time");
+    assert_eq!(events, 42);
+    assert_eq!(refused, Err(ErrorKind::DuplicateAttribute("a".to_owned())));
+}

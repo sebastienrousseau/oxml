@@ -99,7 +99,7 @@ impl Namespaces {
 /// the shape of RUSTSEC-2026-0194; past a handful of attributes the
 /// names go into a set instead.
 #[derive(Default)]
-struct SeenAttributes {
+pub(crate) struct SeenAttributes {
     /// The first few, compared by a scan. An array rather than a
     /// `Vec`: the parse is held to half an allocation per node, and a
     /// `Vec` here would spend one on every element with an attribute.
@@ -116,7 +116,11 @@ impl SeenAttributes {
 
     /// Record `name`; `false` if an attribute with the same expanded
     /// name was already recorded. `names` resolves ids to names.
-    fn insert(&mut self, name: NameId, names: &[ExpandedName]) -> bool {
+    pub(crate) fn insert(
+        &mut self,
+        name: NameId,
+        names: &[ExpandedName],
+    ) -> bool {
         let expanded = &names[name.0 as usize];
         if let Some(set) = self.wide.as_mut() {
             return set.insert(Self::key(expanded));

@@ -49,6 +49,12 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
   API, which has no depth limit, aborted the process on a chain of
   200,000 elements. `to_xml`, `to_xml_with` and the `write_xml` family
   now walk the tree with an explicit stack; output is unchanged.
+- **The streaming reader's duplicate-attribute check is linear.** It
+  compared each attribute with every earlier one, the shape of
+  RUSTSEC-2026-0194 that the tree parser had already fixed; it now uses
+  the tree parser's check. An element of 4,000 attributes under
+  `Limits::permissive()` streams in 71 ms rather than 451 ms. The
+  default limit of 1,000 attributes per element kept the cost small.
 - `serde_json`, which only `criterion` pulls in as a dev dependency,
   moves to 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650, with a
   dev-dependency floor so no affected version resolves.
