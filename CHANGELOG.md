@@ -38,6 +38,12 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
   default, and nesting past `Limits::max_entity_depth` fails with
   `ErrorKind::EntityLimitExceeded`, the same bound and error as for
   entities in content.
+- **Entity expansion takes linear time** (GHSA-ccjf-58vf-f66c).
+  Finding the next reference in an entity's replacement text searched
+  all of the remaining text for a CDATA section at every `&`, so
+  expansion was quadratic in the entity's length: eight references to
+  a 400 KB entity of `&amp;` took 13 s on default limits. The search
+  now stops at the next `&`; the same input takes 43 ms.
 - `serde_json`, which only `criterion` pulls in as a dev dependency,
   moves to 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650, with a
   dev-dependency floor so no affected version resolves.

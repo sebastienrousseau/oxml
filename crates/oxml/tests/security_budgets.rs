@@ -513,3 +513,21 @@ fn attlist_default_wide_entity_graph_is_checked_once_per_entity() {
         "{tree:?}"
     );
 }
+
+#[test]
+fn entity_expansion_is_linear_in_the_replacement_text() {
+    // An entity made of many references and no CDATA section: looking
+    // for the next `<![CDATA[` across the whole remaining text at each
+    // `&` made one expansion quadratic in its length.
+    let (done, wait) = std::sync::mpsc::channel();
+    let _worker = std::thread::spawn(move || {
+        let value = "&amp;".repeat(160_000);
+        let input =
+            format!("<!DOCTYPE r [<!ENTITY e \"{value}\">]><r>&e;&e;</r>");
+        let _ = done.send(parse_and_stream(&input));
+    });
+    let results = wait
+        .recv_timeout(std::time::Duration::from_secs(20))
+        .expect("expanding an entity must take linear time in its text");
+    assert_eq!(results, [Ok(()), Ok(())]);
+}

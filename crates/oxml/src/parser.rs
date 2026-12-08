@@ -595,19 +595,19 @@ fn next_reference(text: &str) -> Option<usize> {
     let mut at = 0;
     while at < text.len() {
         let rest = &text[at..];
-        let amp = rest.find('&');
-        let cdata = rest.find("<![CDATA[");
-        match (amp, cdata) {
-            (Some(a), Some(c)) if c < a => {
-                // Skip the whole section; an unterminated one is left
-                // for the parser proper to report.
-                let after = at + c + "<![CDATA[".len();
-                let end = text[after..].find("]]>")?;
-                at = after + end + "]]>".len();
-            }
-            (Some(a), _) => return Some(at + a),
-            (None, _) => return None,
-        }
+        let a = rest.find('&')?;
+        // Only a section opening before the `&` can hide it, and the
+        // opener holds no `&`, so it lies wholly inside `rest[..a]`.
+        // Looking past the `&` scanned the rest of the text once per
+        // reference, which made an expansion quadratic in its length.
+        let Some(c) = rest[..a].find("<![CDATA[") else {
+            return Some(at + a);
+        };
+        // Skip the whole section; an unterminated one is left for the
+        // parser proper to report.
+        let after = at + c + "<![CDATA[".len();
+        let end = text[after..].find("]]>")?;
+        at = after + end + "]]>".len();
     }
     None
 }
