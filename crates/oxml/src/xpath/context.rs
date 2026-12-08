@@ -54,14 +54,30 @@ impl Default for EvalLimits {
 ///     .bind(ExpandedName::local("min"), Value::Number(1.0));
 /// assert_eq!(xp.evaluate_with(&doc, &ctx).unwrap().to_str(&doc), "1");
 /// ```
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct EvalContext {
     variables: Vec<(ExpandedName, Value)>,
     pub(crate) limits: Option<EvalLimits>,
 }
 
+/// Nothing bound, and the default [`EvalLimits`].
+impl Default for EvalContext {
+    fn default() -> Self {
+        Self {
+            variables: Vec::new(),
+            limits: Some(EvalLimits::default()),
+        }
+    }
+}
+
 impl EvalContext {
-    /// A context with nothing bound.
+    /// A context with nothing bound, evaluated under the default
+    /// [`EvalLimits`].
+    ///
+    /// Bounded since 0.0.22: a context used to be unbounded unless
+    /// [`Self::with_limits`] was called, so an expression whose cost
+    /// grows as n^k ran as long as the document made it.
+    /// [`Self::unbounded`] restores that.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
@@ -69,11 +85,21 @@ impl EvalContext {
 
     /// Bound work and allocation during [`XPath::evaluate_with`](super::XPath::evaluate_with).
     ///
-    /// Each evaluation starts with fresh budgets. Existing contexts
-    /// remain unbounded unless this method is called.
+    /// Each evaluation starts with fresh budgets.
     #[must_use]
     pub fn with_limits(mut self, limits: EvalLimits) -> Self {
         self.limits = Some(limits);
+        self
+    }
+
+    /// Evaluate without any budget: the behaviour before 0.0.22.
+    ///
+    /// For trusted expressions over trusted documents only. An
+    /// expression such as `count(//a[//a[//a]])` costs the cube of the
+    /// document's size, and nothing then stops it.
+    #[must_use]
+    pub fn unbounded(mut self) -> Self {
+        self.limits = None;
         self
     }
 

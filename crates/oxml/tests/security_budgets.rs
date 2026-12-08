@@ -715,3 +715,42 @@ fn limit_errors_in_external_declarations_built_from_parameter_entities() {
         Err(ErrorKind::EntityLimitExceeded)
     );
 }
+
+#[cfg(feature = "xpath")]
+#[test]
+fn fallible_xpath_entry_points_are_bounded_by_default() {
+    use oxml::xpath::{EvalContext, EvalError, EvalLimits, QueryError};
+    // n^3 work on 400 elements: seconds unbounded, refused at once with
+    // the default budget.
+    let doc = oxml::parse(&format!("<r>{}</r>", "<a/>".repeat(400))).unwrap();
+    let heavy = "count(//a[//a[//a]])";
+    assert!(matches!(
+        doc.xpath_one::<f64>(heavy),
+        Err(QueryError::LimitExceeded(_))
+    ));
+    assert!(matches!(
+        doc.xpath_all::<String>("//a[//a[//a]]"),
+        Err(QueryError::LimitExceeded(_))
+    ));
+    let compiled = oxml::XPath::compile(heavy).unwrap();
+    assert!(matches!(
+        compiled.evaluate_with(&doc, &EvalContext::new()),
+        Err(EvalError::LimitExceeded(_))
+    ));
+    // A light query answers as before, and the opt-outs still answer
+    // the heavy one.
+    assert_eq!(doc.xpath_one::<f64>("count(//a)"), Ok(400.0));
+    let mut generous = EvalLimits::default();
+    generous.max_work = usize::MAX;
+    assert_eq!(
+        doc.xpath_one_with::<f64>("count(//a[//a])", generous),
+        Ok(400.0)
+    );
+    assert_eq!(
+        oxml::XPath::compile("count(//a[//a])")
+            .unwrap()
+            .evaluate_with(&doc, &EvalContext::new().unbounded())
+            .map(|v| v.to_str(&doc)),
+        Ok("400".to_owned())
+    );
+}

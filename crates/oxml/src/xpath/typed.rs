@@ -7,7 +7,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::{Value, XPath, XPathError, float};
+use super::{EvalLimits, Value, XPath, XPathError, float};
 use crate::tree::{Document, NodeId};
 
 /// A type an [`XPath`] result can be extracted into.
@@ -141,14 +141,17 @@ impl FromXPath for NodeId {
     }
 }
 
-/// Why a typed query failed: either the expression, or the type.
+/// Why a typed query failed: the expression, the type, or a limit.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum QueryError {
     /// The expression did not compile.
     Compile(XPathError),
     /// The expression evaluated, but its value cannot represent the
     /// requested type.
     Type(TypeError),
+    /// Evaluation exhausted the named budget of its [`EvalLimits`].
+    LimitExceeded(&'static str),
 }
 
 impl core::fmt::Display for QueryError {
@@ -156,6 +159,9 @@ impl core::fmt::Display for QueryError {
         match self {
             Self::Compile(e) => write!(f, "{e}"),
             Self::Type(e) => write!(f, "{e}"),
+            Self::LimitExceeded(resource) => {
+                write!(f, "XPath evaluation exceeds the {resource} limit")
+            }
         }
     }
 }
@@ -183,11 +189,38 @@ impl Document {
     /// [`QueryError::Compile`] if the expression is invalid,
     /// [`QueryError::Type`] if its value cannot represent `T` -- for
     /// `f64` that includes `NaN`, deliberately; see
-    /// [`FromXPath`].
+    /// [`FromXPath`]. [`QueryError::LimitExceeded`] if evaluation
+    /// exhausts the default [`EvalLimits`]; [`Document::xpath_one_with`]
+    /// takes others.
     pub fn xpath_one<T: FromXPath>(&self, expr: &str) -> Result<T, QueryError> {
-        let compiled = XPath::compile(expr).map_err(QueryError::Compile)?;
-        let value = compiled.evaluate(self);
+        self.xpath_one_with(expr, EvalLimits::default())
+    }
+
+    /// [`Document::xpath_one`] under `limits` rather than the default.
+    ///
+    /// # Errors
+    ///
+    /// As [`Document::xpath_one`].
+    pub fn xpath_one_with<T: FromXPath>(
+        &self,
+        expr: &str,
+        limits: EvalLimits,
+    ) -> Result<T, QueryError> {
+        let value = self.query(expr, limits)?;
         T::from_value(&value, self).map_err(QueryError::Type)
+    }
+
+    /// Compile and evaluate `expr` leniently, as [`XPath::evaluate`]
+    /// does, but under `limits`.
+    fn query(
+        &self,
+        expr: &str,
+        limits: EvalLimits,
+    ) -> Result<Value, QueryError> {
+        let compiled = XPath::compile(expr).map_err(QueryError::Compile)?;
+        compiled
+            .evaluate_bounded(self, limits)
+            .map_err(QueryError::LimitExceeded)
     }
 
     /// Evaluate an expression and extract every matched node as `T`.
@@ -211,13 +244,27 @@ impl Document {
     ///
     /// [`QueryError::Compile`] if the expression is invalid,
     /// [`QueryError::Type`] if it does not produce a node-set or any
-    /// node's value cannot represent `T`.
+    /// node's value cannot represent `T`, [`QueryError::LimitExceeded`]
+    /// if evaluation exhausts the default [`EvalLimits`];
+    /// [`Document::xpath_all_with`] takes others.
     pub fn xpath_all<T: FromXPath>(
         &self,
         expr: &str,
     ) -> Result<Vec<T>, QueryError> {
-        let compiled = XPath::compile(expr).map_err(QueryError::Compile)?;
-        let value = compiled.evaluate(self);
+        self.xpath_all_with(expr, EvalLimits::default())
+    }
+
+    /// [`Document::xpath_all`] under `limits` rather than the default.
+    ///
+    /// # Errors
+    ///
+    /// As [`Document::xpath_all`].
+    pub fn xpath_all_with<T: FromXPath>(
+        &self,
+        expr: &str,
+        limits: EvalLimits,
+    ) -> Result<Vec<T>, QueryError> {
+        let value = self.query(expr, limits)?;
         let Some(nodes) = value.nodes() else {
             return Err(QueryError::Type(TypeError {
                 message: String::from(

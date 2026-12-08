@@ -12,6 +12,29 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
 ## [0.0.22] - Unreleased
 
+### Changed
+
+- **Fallible XPath entry points are bounded by default (breaking).**
+  `EvalContext::new()` and `EvalContext::default()` now carry the
+  default `EvalLimits`, and `Document::xpath_one` and
+  `Document::xpath_all` evaluate under them; they were unbounded, so
+  an expression such as `count(//a[//a[//a]])` ran for seconds on 400
+  elements. A query over the budget fails with the new
+  `QueryError::LimitExceeded` or `EvalError::LimitExceeded`.
+  `QueryError` is now `#[non_exhaustive]`.
+  - To keep the old behaviour for a trusted expression and document,
+    use `EvalContext::new().unbounded()`, or `Document::xpath_one_with`
+    and `Document::xpath_all_with` with your own `EvalLimits`.
+  - `XPath::evaluate` and `XPath::evaluate_from` are unchanged and stay
+    unbounded: they cannot report a limit, and an empty answer in
+    place of one would be wrong without saying so. Their documentation
+    now says so.
+
+### Added
+
+- `EvalContext::unbounded`, `Document::xpath_one_with` and
+  `Document::xpath_all_with`.
+
 ### Security
 
 - **`<!ATTLIST>` defaults are checked without recursion.** 0.0.21
