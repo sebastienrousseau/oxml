@@ -10,7 +10,7 @@ core is at `0.0.X` then so is every satellite, so there is never a
 compatibility table to consult. Versions advance in `0.0.1` steps along
 the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
-## [0.0.21] - Unreleased
+## [0.0.21] - 2026-12-08
 
 ### Added
 
@@ -29,6 +29,32 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
 ### Security
 
+- **Entity references in `<!ATTLIST>` defaults are bounded**
+  (GHSA-ccjf-58vf-f66c). Checking a default followed every entity it
+  referenced, recursively, with no memo and no depth limit: a few
+  hundred bytes of DTD made `parse` and the streaming reader take
+  exponential time, and a long chain of entities overflowed the stack
+  and aborted the process. Each entity is now checked once per
+  default, and nesting past `Limits::max_entity_depth` fails with
+  `ErrorKind::EntityLimitExceeded`, the same bound and error as for
+  entities in content.
+- **Entity expansion takes linear time** (GHSA-ccjf-58vf-f66c).
+  Finding the next reference in an entity's replacement text searched
+  all of the remaining text for a CDATA section at every `&`, so
+  expansion was quadratic in the entity's length: eight references to
+  a 400 KB entity of `&amp;` took 13 s on default limits. The search
+  now stops at the next `&`; the same input takes 43 ms.
+- **Serialising a deep tree no longer overflows the stack.** The
+  writer recursed once per level, so a tree built through the mutation
+  API, which has no depth limit, aborted the process on a chain of
+  200,000 elements. `to_xml`, `to_xml_with` and the `write_xml` family
+  now walk the tree with an explicit stack; output is unchanged.
+- **The streaming reader's duplicate-attribute check is linear.** It
+  compared each attribute with every earlier one, the shape of
+  RUSTSEC-2026-0194 that the tree parser had already fixed; it now uses
+  the tree parser's check. An element of 4,000 attributes under
+  `Limits::permissive()` streams in 71 ms rather than 451 ms. The
+  default limit of 1,000 attributes per element kept the cost small.
 - `serde_json`, which only `criterion` pulls in as a dev dependency,
   moves to 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650, with a
   dev-dependency floor so no affected version resolves.

@@ -20,7 +20,7 @@
 //! wrongly-accepted documents and most of the wrongly-rejected ones.
 
 use alloc::borrow::ToOwned as _;
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -241,6 +241,9 @@ pub(crate) const LIMIT_PE: &str =
 pub(crate) const LIMIT_DTD: &str = "the doctype exceeds the size limit";
 /// See [`LIMIT_NAME`].
 pub(crate) const LIMIT_DEPTH: &str = "the doctype exceeds the nesting limit";
+/// See [`LIMIT_NAME`].
+pub(crate) const LIMIT_ENTITY: &str =
+    "entities in an attribute default nest past the limit";
 
 /// The [`ErrorKind`] a `DtdError` reason stands for.
 ///
@@ -256,7 +259,7 @@ pub(crate) fn error_kind(reason: &'static str) -> crate::ErrorKind {
     match reason {
         LIMIT_NAME => ErrorKind::NameTooLong,
         LIMIT_ATTRIBUTE => ErrorKind::AttributeTooLarge,
-        LIMIT_PE => ErrorKind::EntityLimitExceeded,
+        LIMIT_PE | LIMIT_ENTITY => ErrorKind::EntityLimitExceeded,
         LIMIT_DTD => ErrorKind::DtdTooLarge,
         LIMIT_DEPTH => ErrorKind::DtdDepthLimitExceeded,
         other => ErrorKind::MalformedDtd(other),
@@ -1222,8 +1225,12 @@ impl<'a> DtdParser<'a> {
         if text.len() > self.limits.max_attribute_size {
             return Err((offset, LIMIT_ATTRIBUTE));
         }
-        let mut visiting = Vec::new();
-        check_att_value(text, offset, dtd, &mut visiting)
+        let mut walk = DefaultWalk {
+            visiting: Vec::new(),
+            checked: BTreeSet::new(),
+            max_depth: self.limits.max_entity_depth,
+        };
+        check_att_value(text, offset, dtd, &mut walk)
     }
 
     fn parse_entity_decl(&mut self, dtd: &mut Dtd) -> Result<(), DtdError> {
@@ -1618,11 +1625,27 @@ fn is_pubid_char(c: char) -> bool {
         || "-'()+,./:=?;!*#@$_%".contains(c)
 }
 
+/// State for checking one `<!ATTLIST>` default.
+///
+/// `checked` holds every internal entity already found well-formed
+/// for this default, so each is walked once however many times it is
+/// referenced: without it a DTD whose entities each refer to the
+/// previous one twice costs 2^n walks. `max_depth` bounds nesting the
+/// way [`Limits::max_entity_depth`] bounds it in content, which also
+/// bounds this function's recursion.
+///
+/// [`Limits::max_entity_depth`]: crate::Limits::max_entity_depth
+struct DefaultWalk<'n> {
+    visiting: Vec<&'n str>,
+    checked: BTreeSet<&'n str>,
+    max_depth: usize,
+}
+
 fn check_att_value<'n>(
     text: &'n str,
     offset: usize,
     dtd: &'n Dtd,
-    visiting: &mut Vec<&'n str>,
+    walk: &mut DefaultWalk<'n>,
 ) -> Result<(), DtdError> {
     // `AttValue ::= '"' ([^<&"] | Reference)* '"'`. A literal `<` is
     // forbidden here exactly as it is in a document.
@@ -1639,56 +1662,75 @@ fn check_att_value<'n>(
         let name = &tail[..semi];
         rest = &tail[semi + 1..];
 
-        // Character references stand for characters and are always
-        // fine; `validate_entity_value`'s rules cover their syntax.
-        if name.starts_with('#') || decode_predefined_name(name) {
-            continue;
-        }
-
-        // `WFC: No Recursion`.
-        if visiting.contains(&name) {
-            return Err((
-                offset,
-                "an entity in a default value refers to itself",
-            ));
-        }
-
-        match dtd.general.get(name) {
-            // `WFC: Entity Declared`. The map holds what has been
-            // declared *so far*, so an entity declared later in the
-            // subset is absent here -- which is the rule: a reference
-            // must not precede its declaration.
-            None => {
-                if !dtd.incomplete {
-                    return Err((
-                        offset,
-                        "a default value references an entity that is not \
-                         declared, or is declared after it",
-                    ));
-                }
-            }
-            // `WFC: No External Entity References`.
-            Some(EntityValue::External { .. }) => {
-                return Err((
-                    offset,
-                    "a default value may not reference an external entity",
-                ));
-            }
-            // `WFC: Parsed Entity`.
-            Some(EntityValue::Unparsed) => {
-                return Err((
-                    offset,
-                    "a default value may not reference an unparsed entity",
-                ));
-            }
-            Some(EntityValue::Internal(inner)) => {
-                visiting.push(name);
-                check_att_value(inner, offset, dtd, visiting)?;
-                let _ = visiting.pop();
-            }
-        }
+        check_default_reference(name, offset, dtd, walk)?;
     }
     Ok(())
+}
+
+/// Check one reference `&name;` found in an `<!ATTLIST>` default.
+fn check_default_reference<'n>(
+    name: &'n str,
+    offset: usize,
+    dtd: &'n Dtd,
+    walk: &mut DefaultWalk<'n>,
+) -> Result<(), DtdError> {
+    // Character references stand for characters and are always
+    // fine; `validate_entity_value`'s rules cover their syntax.
+    if name.starts_with('#')
+        || decode_predefined_name(name)
+        || walk.checked.contains(name)
+    {
+        return Ok(());
+    }
+
+    // `WFC: No Recursion`.
+    if walk.visiting.contains(&name) {
+        return Err((offset, "an entity in a default value refers to itself"));
+    }
+
+    let Some(value) = dtd.general.get(name) else {
+        // `WFC: Entity Declared`. The map holds what has been
+        // declared *so far*, so an entity declared later in the
+        // subset is absent here -- which is the rule: a reference
+        // must not precede its declaration.
+        if dtd.incomplete {
+            return Ok(());
+        }
+        return Err((
+            offset,
+            "a default value references an entity that is not \
+             declared, or is declared after it",
+        ));
+    };
+    let inner = internal_replacement(value, offset)?;
+    if walk.visiting.len() >= walk.max_depth {
+        return Err((offset, LIMIT_ENTITY));
+    }
+    walk.visiting.push(name);
+    check_att_value(inner, offset, dtd, walk)?;
+    let _ = walk.visiting.pop();
+    let _ = walk.checked.insert(name);
+    Ok(())
+}
+
+/// The replacement text of an entity a default may reference.
+fn internal_replacement(
+    value: &EntityValue,
+    offset: usize,
+) -> Result<&str, DtdError> {
+    match value {
+        EntityValue::Internal(inner) => Ok(inner),
+        // `WFC: No External Entity References`.
+        EntityValue::External { .. } => Err((
+            offset,
+            "a default value may not reference an external entity",
+        )),
+        // `WFC: Parsed Entity`.
+        EntityValue::Unparsed => Err((
+            offset,
+            "a default value may not reference an unparsed entity",
+        )),
+    }
 }
 
 /// Whether `name` is one of the five entities every parser predefines.

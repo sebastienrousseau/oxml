@@ -3,6 +3,8 @@
 
 //! Regression tests for resource accounting at parser boundaries.
 
+use std::fmt::Write as _;
+
 use oxml::{ErrorKind, Limits, parse_with};
 
 #[test]
@@ -404,4 +406,202 @@ fn name_function_budgets_include_namespace_prefixes_and_pi_targets() {
             Err(EvalError::LimitExceeded("string bytes"))
         );
     }
+}
+
+/// A DTD whose `<!ATTLIST>` default refers to entity `e{levels}`,
+/// where `e{k}` refers to `e{k-1}` `fan` times.
+fn attlist_entity_chain(levels: usize, fan: usize) -> String {
+    let mut input = String::from("<!DOCTYPE r [<!ENTITY e0 \"x\">");
+    for k in 1..=levels {
+        let refs = format!("&e{};", k - 1).repeat(fan);
+        let _ = write!(input, "<!ENTITY e{k} \"{refs}\">");
+    }
+    let _ = write!(input, "<!ATTLIST r a CDATA \"&e{levels};\">]><r/>");
+    input
+}
+
+fn parse_and_stream(input: &str) -> [Result<(), ErrorKind>; 2] {
+    let tree = oxml::parse(input).map(|_| ()).map_err(|e| e.kind);
+    let stream = (|| {
+        let mut reader = oxml::stream::Reader::new(input)?;
+        while reader.next_event()?.is_some() {}
+        Ok::<(), oxml::Error>(())
+    })()
+    .map_err(|e| e.kind);
+    [tree, stream]
+}
+
+#[test]
+fn attlist_default_entity_chains_do_not_exhaust_the_stack() {
+    const CHILD: &str = "OXML_ATTLIST_CHAIN_PROBE";
+    if std::env::var_os(CHILD).is_some() {
+        // 80,000 links, about 2 MB: under the default DTD size limit.
+        let input = attlist_entity_chain(80_000, 1);
+        for result in parse_and_stream(&input) {
+            assert_eq!(result, Err(ErrorKind::EntityLimitExceeded));
+        }
+        return;
+    }
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "attlist_default_entity_chains_do_not_exhaust_the_stack",
+        ])
+        .env(CHILD, "1")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "a deep entity chain in a default must return an error: {}\n{}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn attlist_default_entity_fan_out_is_checked_once_per_entity() {
+    // Each level doubles the references. Checked naively this is
+    // 2^levels walks; checked once per entity it is linear.
+    let (done, wait) = std::sync::mpsc::channel();
+    let _worker = std::thread::spawn(move || {
+        // e9 down to e0 is ten nested entities, the default
+        // `max_entity_depth`; content allows the same and no more.
+        let at_limit = attlist_entity_chain(9, 2);
+        let past_limit = attlist_entity_chain(40, 2);
+        let _ = done
+            .send((parse_and_stream(&at_limit), parse_and_stream(&past_limit)));
+    });
+    let (at_limit, past_limit) = wait
+        .recv_timeout(std::time::Duration::from_secs(20))
+        .expect("checking a default must take linear time in the DTD");
+    assert_eq!(at_limit, [Ok(()), Ok(())]);
+    assert_eq!(
+        past_limit,
+        [
+            Err(ErrorKind::EntityLimitExceeded),
+            Err(ErrorKind::EntityLimitExceeded)
+        ]
+    );
+}
+
+#[test]
+fn attlist_default_wide_entity_graph_is_checked_once_per_entity() {
+    // Depth stays within the limit, but every entity refers to every
+    // earlier one: without memoisation the walk is exponential in the
+    // number of entities even at depth 10.
+    let (done, wait) = std::sync::mpsc::channel();
+    let _worker = std::thread::spawn(move || {
+        let mut input = String::from("<!DOCTYPE r [<!ENTITY e0 \"x\">");
+        for k in 1..=9 {
+            let mut refs = String::new();
+            for j in 0..k {
+                let _ = write!(refs, "&e{j};");
+            }
+            let refs = refs.repeat(8);
+            let _ = write!(input, "<!ENTITY e{k} \"{refs}\">");
+        }
+        input.push_str("<!ATTLIST r a CDATA \"&e9;\">]><r/>");
+        let _ = done.send(parse_and_stream(&input)[0].clone());
+    });
+    let tree = wait
+        .recv_timeout(std::time::Duration::from_secs(20))
+        .expect("checking a default must take linear time in the DTD");
+    // Declaring the default is fine; using it would hit the expansion
+    // budget, which is the content parser's business, not this check's.
+    assert!(
+        tree.is_ok() || tree == Err(ErrorKind::EntityLimitExceeded),
+        "{tree:?}"
+    );
+}
+
+#[test]
+fn entity_expansion_is_linear_in_the_replacement_text() {
+    // An entity made of many references and no CDATA section: looking
+    // for the next `<![CDATA[` across the whole remaining text at each
+    // `&` made one expansion quadratic in its length.
+    let (done, wait) = std::sync::mpsc::channel();
+    let _worker = std::thread::spawn(move || {
+        let value = "&amp;".repeat(160_000);
+        let input =
+            format!("<!DOCTYPE r [<!ENTITY e \"{value}\">]><r>&e;&e;</r>");
+        let _ = done.send(parse_and_stream(&input));
+    });
+    let results = wait
+        .recv_timeout(std::time::Duration::from_secs(20))
+        .expect("expanding an entity must take linear time in its text");
+    assert_eq!(results, [Ok(()), Ok(())]);
+}
+
+const DEEP_CHAIN_PROBE: &str = "OXML_DEEP_SERIALISE_PROBE";
+
+#[test]
+fn serialising_a_deep_built_tree_does_not_exhaust_the_stack() {
+    // The parser bounds depth, but the mutation API does not: writing
+    // a tree recursively once per level aborted the process on a long
+    // enough chain. Run in a child so an overflow fails this test
+    // instead of killing the harness.
+    if std::env::var_os(DEEP_CHAIN_PROBE).is_some() {
+        let mut doc = oxml::Document::empty();
+        let mut at = doc.append_element(doc.root(), None, "r").unwrap();
+        for _ in 0..200_000 {
+            at = doc.append_element(at, None, "a").unwrap();
+        }
+        let _ = doc.append_text(at, "x").unwrap();
+        let flat = doc.to_xml();
+        assert!(
+            flat.starts_with("<r><a><a>") && flat.ends_with("</a></a></r>")
+        );
+        assert_eq!(flat.len(), "<r></r>".len() + 200_000 * "<a></a>".len() + 1);
+        let mut sink = String::new();
+        doc.write_xml(&mut sink).unwrap();
+        assert_eq!(sink, flat);
+        return;
+    }
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "serialising_a_deep_built_tree_does_not_exhaust_the_stack",
+        ])
+        .env(DEEP_CHAIN_PROBE, "1")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "serialising must not overflow: {}\n{}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn stream_duplicate_attribute_check_is_not_quadratic() {
+    // The tree parser moved wide elements to a set for RUSTSEC-2026-0194;
+    // the streaming reader still compared each attribute with every
+    // earlier one.
+    let (done, wait) = std::sync::mpsc::channel();
+    let _worker = std::thread::spawn(move || {
+        let attrs: String = (0..16_000).fold(String::new(), |mut s, i| {
+            let _ = write!(s, " a{i}=''");
+            s
+        });
+        let input = format!("<r>{}</r>", format!("<x{attrs}/>").repeat(20));
+        let mut reader =
+            oxml::stream::Reader::with_limits(&input, Limits::permissive())
+                .unwrap();
+        let mut events = 0;
+        while reader.next_event().unwrap().is_some() {
+            events += 1;
+        }
+        let duplicate = format!("<r a='1'{attrs} a='2'/>");
+        let mut reader =
+            oxml::stream::Reader::with_limits(&duplicate, Limits::permissive())
+                .unwrap();
+        let refused = reader.next_event().map(|_| ()).map_err(|e| e.kind);
+        let _ = done.send((events, refused));
+    });
+    let (events, refused) = wait
+        .recv_timeout(std::time::Duration::from_secs(20))
+        .expect("checking attributes must not take quadratic time");
+    assert_eq!(events, 42);
+    assert_eq!(refused, Err(ErrorKind::DuplicateAttribute("a".to_owned())));
 }

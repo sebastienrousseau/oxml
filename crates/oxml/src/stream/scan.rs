@@ -17,7 +17,7 @@ use alloc::vec::Vec;
 
 use super::event::BorrowedEvent;
 use crate::error::{Error, ErrorKind, Result};
-use crate::parser::{Parser, Run, Version};
+use crate::parser::{Parser, Run, SeenAttributes, Version};
 use crate::tree::{Chars, ExpandedName};
 use crate::{Document, Limits};
 
@@ -590,20 +590,25 @@ fn attributes<'a>(
     at: usize,
 ) -> Result<Vec<(ExpandedName, Cow<'a, str>)>> {
     let mut attributes = Vec::with_capacity(raw_attrs.len());
+    // The tree parser's check, so a wide element costs a set lookup per
+    // attribute rather than a scan of every earlier one.
+    let mut seen = SeenAttributes::default();
     for (raw, value) in raw_attrs {
         if raw == "xmlns" || raw.starts_with("xmlns:") {
             continue;
         }
-        let name = resolve(parser, raw, false, at)?;
-        if attributes
-            .iter()
-            .any(|(seen, _): &(ExpandedName, _)| *seen == name)
-        {
+        let id = parser.intern_qname(raw, false, at)?;
+        if !seen.insert(id, &parser.doc.names) {
             return Err(Error::new(
                 ErrorKind::DuplicateAttribute(raw.to_owned()),
                 at,
             ));
         }
+        let name = parser
+            .doc
+            .name(id)
+            .cloned()
+            .unwrap_or_else(|| ExpandedName::local(raw));
         // XML 1.0 section 3.3.3: a value whose declared type is not
         // `CDATA` gets a second pass, as the tree parser gives it.
         let tokenized = parser

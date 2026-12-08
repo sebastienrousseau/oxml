@@ -64,14 +64,14 @@
 
 ```toml
 [dependencies]
-oxml = "0.0.20"
+oxml = "0.0.21"
 ```
 
 Parsing only, without the XPath engine:
 
 ```toml
 [dependencies]
-oxml = { version = "0.0.20", default-features = false, features = ["std"] }
+oxml = { version = "0.0.21", default-features = false, features = ["std"] }
 ```
 
 From source:
@@ -257,7 +257,7 @@ what it will be.
 
 - **All 2,557** decided W3C conformance tests pass, with
   98.9% of the 2,585-test suite reaching a decision and **zero panics**
-- 669 tests and 35 doctests; line coverage gated at a 95% floor in CI
+- 675 tests and 35 doctests; line coverage gated at a 95% floor in CI
 - Eight fuzz targets, Miri, property tests, and a feature powerset build
 
 **Not here:** XSD validation (that is [`xmlschema`](https://github.com/sebastienrousseau/xmlschema)),
@@ -997,7 +997,7 @@ Honestly:
 ## Development
 
 ```bash
-cargo test --workspace --all-features   # 669 tests, plus 35 doctests
+cargo test --workspace --all-features   # 675 tests, plus 35 doctests
 cargo test --no-default-features
 cargo clippy --all-targets --all-features -- -D warnings
 cargo fmt --all --check

@@ -99,7 +99,7 @@ impl Namespaces {
 /// the shape of RUSTSEC-2026-0194; past a handful of attributes the
 /// names go into a set instead.
 #[derive(Default)]
-struct SeenAttributes {
+pub(crate) struct SeenAttributes {
     /// The first few, compared by a scan. An array rather than a
     /// `Vec`: the parse is held to half an allocation per node, and a
     /// `Vec` here would spend one on every element with an attribute.
@@ -116,7 +116,11 @@ impl SeenAttributes {
 
     /// Record `name`; `false` if an attribute with the same expanded
     /// name was already recorded. `names` resolves ids to names.
-    fn insert(&mut self, name: NameId, names: &[ExpandedName]) -> bool {
+    pub(crate) fn insert(
+        &mut self,
+        name: NameId,
+        names: &[ExpandedName],
+    ) -> bool {
         let expanded = &names[name.0 as usize];
         if let Some(set) = self.wide.as_mut() {
             return set.insert(Self::key(expanded));
@@ -595,19 +599,19 @@ fn next_reference(text: &str) -> Option<usize> {
     let mut at = 0;
     while at < text.len() {
         let rest = &text[at..];
-        let amp = rest.find('&');
-        let cdata = rest.find("<![CDATA[");
-        match (amp, cdata) {
-            (Some(a), Some(c)) if c < a => {
-                // Skip the whole section; an unterminated one is left
-                // for the parser proper to report.
-                let after = at + c + "<![CDATA[".len();
-                let end = text[after..].find("]]>")?;
-                at = after + end + "]]>".len();
-            }
-            (Some(a), _) => return Some(at + a),
-            (None, _) => return None,
-        }
+        let a = rest.find('&')?;
+        // Only a section opening before the `&` can hide it, and the
+        // opener holds no `&`, so it lies wholly inside `rest[..a]`.
+        // Looking past the `&` scanned the rest of the text once per
+        // reference, which made an expansion quadratic in its length.
+        let Some(c) = rest[..a].find("<![CDATA[") else {
+            return Some(at + a);
+        };
+        // Skip the whole section; an unterminated one is left for the
+        // parser proper to report.
+        let after = at + c + "<![CDATA[".len();
+        let end = text[after..].find("]]>")?;
+        at = after + end + "]]>".len();
     }
     None
 }
