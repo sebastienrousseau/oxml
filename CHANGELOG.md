@@ -29,6 +29,15 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
 ### Security
 
+- **Entity references in `<!ATTLIST>` defaults are bounded**
+  (GHSA-ccjf-58vf-f66c). Checking a default followed every entity it
+  referenced, recursively, with no memo and no depth limit: a few
+  hundred bytes of DTD made `parse` and the streaming reader take
+  exponential time, and a long chain of entities overflowed the stack
+  and aborted the process. Each entity is now checked once per
+  default, and nesting past `Limits::max_entity_depth` fails with
+  `ErrorKind::EntityLimitExceeded`, the same bound and error as for
+  entities in content.
 - `serde_json`, which only `criterion` pulls in as a dev dependency,
   moves to 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650, with a
   dev-dependency floor so no affected version resolves.

@@ -3,6 +3,8 @@
 
 //! Regression tests for resource accounting at parser boundaries.
 
+use std::fmt::Write as _;
+
 use oxml::{ErrorKind, Limits, parse_with};
 
 #[test]
@@ -404,4 +406,110 @@ fn name_function_budgets_include_namespace_prefixes_and_pi_targets() {
             Err(EvalError::LimitExceeded("string bytes"))
         );
     }
+}
+
+/// A DTD whose `<!ATTLIST>` default refers to entity `e{levels}`,
+/// where `e{k}` refers to `e{k-1}` `fan` times.
+fn attlist_entity_chain(levels: usize, fan: usize) -> String {
+    let mut input = String::from("<!DOCTYPE r [<!ENTITY e0 \"x\">");
+    for k in 1..=levels {
+        let refs = format!("&e{};", k - 1).repeat(fan);
+        let _ = write!(input, "<!ENTITY e{k} \"{refs}\">");
+    }
+    let _ = write!(input, "<!ATTLIST r a CDATA \"&e{levels};\">]><r/>");
+    input
+}
+
+fn parse_and_stream(input: &str) -> [Result<(), ErrorKind>; 2] {
+    let tree = oxml::parse(input).map(|_| ()).map_err(|e| e.kind);
+    let stream = (|| {
+        let mut reader = oxml::stream::Reader::new(input)?;
+        while reader.next_event()?.is_some() {}
+        Ok::<(), oxml::Error>(())
+    })()
+    .map_err(|e| e.kind);
+    [tree, stream]
+}
+
+#[test]
+fn attlist_default_entity_chains_do_not_exhaust_the_stack() {
+    const CHILD: &str = "OXML_ATTLIST_CHAIN_PROBE";
+    if std::env::var_os(CHILD).is_some() {
+        // 80,000 links, about 2 MB: under the default DTD size limit.
+        let input = attlist_entity_chain(80_000, 1);
+        for result in parse_and_stream(&input) {
+            assert_eq!(result, Err(ErrorKind::EntityLimitExceeded));
+        }
+        return;
+    }
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "attlist_default_entity_chains_do_not_exhaust_the_stack",
+        ])
+        .env(CHILD, "1")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "a deep entity chain in a default must return an error: {}\n{}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn attlist_default_entity_fan_out_is_checked_once_per_entity() {
+    // Each level doubles the references. Checked naively this is
+    // 2^levels walks; checked once per entity it is linear.
+    let (done, wait) = std::sync::mpsc::channel();
+    let _worker = std::thread::spawn(move || {
+        // e9 down to e0 is ten nested entities, the default
+        // `max_entity_depth`; content allows the same and no more.
+        let at_limit = attlist_entity_chain(9, 2);
+        let past_limit = attlist_entity_chain(40, 2);
+        let _ = done
+            .send((parse_and_stream(&at_limit), parse_and_stream(&past_limit)));
+    });
+    let (at_limit, past_limit) = wait
+        .recv_timeout(std::time::Duration::from_secs(20))
+        .expect("checking a default must take linear time in the DTD");
+    assert_eq!(at_limit, [Ok(()), Ok(())]);
+    assert_eq!(
+        past_limit,
+        [
+            Err(ErrorKind::EntityLimitExceeded),
+            Err(ErrorKind::EntityLimitExceeded)
+        ]
+    );
+}
+
+#[test]
+fn attlist_default_wide_entity_graph_is_checked_once_per_entity() {
+    // Depth stays within the limit, but every entity refers to every
+    // earlier one: without memoisation the walk is exponential in the
+    // number of entities even at depth 10.
+    let (done, wait) = std::sync::mpsc::channel();
+    let _worker = std::thread::spawn(move || {
+        let mut input = String::from("<!DOCTYPE r [<!ENTITY e0 \"x\">");
+        for k in 1..=9 {
+            let mut refs = String::new();
+            for j in 0..k {
+                let _ = write!(refs, "&e{j};");
+            }
+            let refs = refs.repeat(8);
+            let _ = write!(input, "<!ENTITY e{k} \"{refs}\">");
+        }
+        input.push_str("<!ATTLIST r a CDATA \"&e9;\">]><r/>");
+        let _ = done.send(parse_and_stream(&input)[0].clone());
+    });
+    let tree = wait
+        .recv_timeout(std::time::Duration::from_secs(20))
+        .expect("checking a default must take linear time in the DTD");
+    // Declaring the default is fine; using it would hit the expansion
+    // budget, which is the content parser's business, not this check's.
+    assert!(
+        tree.is_ok() || tree == Err(ErrorKind::EntityLimitExceeded),
+        "{tree:?}"
+    );
 }
