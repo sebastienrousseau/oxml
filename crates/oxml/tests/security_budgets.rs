@@ -531,3 +531,44 @@ fn entity_expansion_is_linear_in_the_replacement_text() {
         .expect("expanding an entity must take linear time in its text");
     assert_eq!(results, [Ok(()), Ok(())]);
 }
+
+const DEEP_CHAIN_PROBE: &str = "OXML_DEEP_SERIALISE_PROBE";
+
+#[test]
+fn serialising_a_deep_built_tree_does_not_exhaust_the_stack() {
+    // The parser bounds depth, but the mutation API does not: writing
+    // a tree recursively once per level aborted the process on a long
+    // enough chain. Run in a child so an overflow fails this test
+    // instead of killing the harness.
+    if std::env::var_os(DEEP_CHAIN_PROBE).is_some() {
+        let mut doc = oxml::Document::empty();
+        let mut at = doc.append_element(doc.root(), None, "r").unwrap();
+        for _ in 0..200_000 {
+            at = doc.append_element(at, None, "a").unwrap();
+        }
+        let _ = doc.append_text(at, "x").unwrap();
+        let flat = doc.to_xml();
+        assert!(
+            flat.starts_with("<r><a><a>") && flat.ends_with("</a></a></r>")
+        );
+        assert_eq!(flat.len(), "<r></r>".len() + 200_000 * "<a></a>".len() + 1);
+        let mut sink = String::new();
+        doc.write_xml(&mut sink).unwrap();
+        assert_eq!(sink, flat);
+        return;
+    }
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "serialising_a_deep_built_tree_does_not_exhaust_the_stack",
+        ])
+        .env(DEEP_CHAIN_PROBE, "1")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "serialising must not overflow: {}\n{}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
+    );
+}

@@ -16,6 +16,7 @@
 
 use alloc::borrow::Cow;
 use alloc::string::String;
+use alloc::vec::Vec;
 use core::fmt::Write;
 #[cfg(feature = "std")]
 use std::io;
@@ -230,7 +231,7 @@ impl Document {
         let mut scope = Scope::new();
         let top = self.children(self.root());
         for (i, &child) in top.iter().enumerate() {
-            self.write_node(child, out, options, 0, &mut scope)?;
+            self.write_tree(child, out, options, &mut scope)?;
             // A newline between top-level items (the root element and
             // any comments or PIs beside it), but not after the last.
             if options.indent.is_some() && i + 1 < top.len() {
@@ -262,6 +263,40 @@ impl Document {
         Ok(())
     }
 
+    /// Write one top-level item and everything below it.
+    ///
+    /// The walk keeps its open elements on an explicit stack rather
+    /// than the call stack: a tree built through the mutation API has
+    /// no depth limit, and recursing once per level overflowed the
+    /// stack and aborted the process on a deep enough chain.
+    fn write_tree<'a, W: Write>(
+        &'a self,
+        id: NodeId,
+        out: &mut W,
+        options: SerialiseOptions,
+        scope: &mut Scope<'a>,
+    ) -> core::fmt::Result {
+        let mut open: Vec<Open<'a>> = Vec::new();
+        self.write_node(id, out, options, 0, scope, &mut open)?;
+        loop {
+            let Some(top) = open.last_mut() else {
+                return Ok(());
+            };
+            if let Some(&child) = top.children.get(top.next) {
+                top.next += 1;
+                let (options, depth) = (top.options, top.child_depth());
+                if top.indented {
+                    Self::write_indent(out, options, depth)?;
+                }
+                self.write_node(child, out, options, depth, scope, &mut open)?;
+            } else if let Some(done) = open.pop() {
+                self.close_element(&done, out, scope)?;
+            }
+        }
+    }
+
+    /// Write a leaf whole, or an element's start tag; an element with
+    /// children is left open on `open` for [`Self::write_tree`].
     fn write_node<'a, W: Write>(
         &'a self,
         id: NodeId,
@@ -269,10 +304,12 @@ impl Document {
         options: SerialiseOptions,
         depth: usize,
         scope: &mut Scope<'a>,
+        open: &mut Vec<Open<'a>>,
     ) -> core::fmt::Result {
         match self.kind(id) {
             Some(NodeKind::Element { name, .. }) => {
-                self.write_element(id, name, out, options, depth, scope)
+                let element = Open::new(name, options, depth, scope.len());
+                self.open_element(id, element, out, scope, open)
             }
             // XML's document-level whitespace is not a text node on
             // reparse, so omit it from the canonical representation.
@@ -294,29 +331,55 @@ impl Document {
         }
     }
 
-    fn write_element<'a, W: Write>(
+    fn open_element<'a, W: Write>(
         &'a self,
         id: NodeId,
-        name: NameId,
+        mut element: Open<'a>,
         out: &mut W,
-        options: SerialiseOptions,
-        depth: usize,
         scope: &mut Scope<'a>,
+        open: &mut Vec<Open<'a>>,
     ) -> core::fmt::Result {
-        let mark = scope.len();
-        let how = self.write_start_tag(id, name, out, scope)?;
+        element.how = self.write_start_tag(id, element.name, out, scope)?;
         let children = self.children(id);
-        let result = if children.is_empty() {
-            self.write_empty_end(name, how, out, options, scope)
-        } else {
-            out.write_char('>')?;
-            self.write_children(children, out, options, depth, scope)?;
-            out.write_str("</")?;
-            self.write_qname(name, how, out, scope)?;
-            out.write_char('>')
-        };
-        scope.truncate(mark);
-        result
+        if children.is_empty() {
+            let (name, how) = (element.name, element.how);
+            let result =
+                self.write_empty_end(name, how, element.options, out, scope);
+            scope.truncate(element.mark);
+            return result;
+        }
+        out.write_char('>')?;
+        // Indent only where every child is an element. Any text,
+        // comment or PI child means the element's content is written
+        // byte-for-byte as the default mode writes it: inserting
+        // whitespace next to character data would change that data.
+        // Inside mixed content no whitespace may be added, but the
+        // empty-element spelling still applies -- `<b/>` versus
+        // `<b />` is a difference between tags, not inside character
+        // data -- so only indentation is switched off below it.
+        element.indented = element.options.indent.is_some()
+            && children.iter().all(|&c| self.is_element(c));
+        if !element.indented {
+            element.options.indent = None;
+        }
+        element.children = children;
+        open.push(element);
+        Ok(())
+    }
+
+    fn close_element<W: Write>(
+        &self,
+        element: &Open<'_>,
+        out: &mut W,
+        scope: &mut Scope<'_>,
+    ) -> core::fmt::Result {
+        if element.indented {
+            Self::write_indent(out, element.options, element.depth)?;
+        }
+        out.write_str("</")?;
+        self.write_qname(element.name, element.how, out, scope)?;
+        scope.truncate(element.mark);
+        out.write_char('>')
     }
 
     /// `<name`, the declarations and the attributes, without the `>`.
@@ -350,8 +413,8 @@ impl Document {
         &self,
         name: NameId,
         how: Written,
-        out: &mut W,
         options: SerialiseOptions,
+        out: &mut W,
         scope: &Scope<'_>,
     ) -> core::fmt::Result {
         match options.empty_elements {
@@ -363,54 +426,6 @@ impl Document {
                 out.write_char('>')
             }
         }
-    }
-
-    fn write_children<'a, W: Write>(
-        &'a self,
-        children: &[NodeId],
-        out: &mut W,
-        options: SerialiseOptions,
-        depth: usize,
-        scope: &mut Scope<'a>,
-    ) -> core::fmt::Result {
-        // Indent only where every child is an element. Any text,
-        // comment or PI child means the element's content is written
-        // byte-for-byte as the default mode writes it: inserting
-        // whitespace next to character data would change that data.
-        if options.indent.is_some()
-            && children.iter().all(|&c| self.is_element(c))
-        {
-            return self.write_indented(children, out, options, depth, scope);
-        }
-        // Inside mixed content no whitespace may be added, but the
-        // empty-element spelling still applies -- `<b/>` versus
-        // `<b />` is a difference between tags, not inside character
-        // data. Recurse with indentation off rather than falling back
-        // to a plain writer, which would silently drop every option
-        // below this point.
-        let compact = SerialiseOptions {
-            indent: None,
-            ..options
-        };
-        for &child in children {
-            self.write_node(child, out, compact, depth, scope)?;
-        }
-        Ok(())
-    }
-
-    fn write_indented<'a, W: Write>(
-        &'a self,
-        children: &[NodeId],
-        out: &mut W,
-        options: SerialiseOptions,
-        depth: usize,
-        scope: &mut Scope<'a>,
-    ) -> core::fmt::Result {
-        for &child in children {
-            Self::write_indent(out, options, depth + 1)?;
-            self.write_node(child, out, options, depth + 1, scope)?;
-        }
-        Self::write_indent(out, options, depth)
     }
 
     /// Bring the element's own namespace nodes into scope.
@@ -490,5 +505,51 @@ impl Document {
             }
         }
         Ok(())
+    }
+}
+
+/// An element whose start tag is written and whose children are not
+/// all written yet.
+struct Open<'a> {
+    name: NameId,
+    how: Written,
+    /// Options for the children: indentation is off below mixed content.
+    options: SerialiseOptions,
+    /// The element's own depth, for the indent before its end tag.
+    depth: usize,
+    /// The scope length to restore when the element closes.
+    mark: usize,
+    children: &'a [NodeId],
+    next: usize,
+    indented: bool,
+}
+
+impl Open<'_> {
+    const fn new(
+        name: NameId,
+        options: SerialiseOptions,
+        depth: usize,
+        mark: usize,
+    ) -> Self {
+        Self {
+            name,
+            how: Written::Bare,
+            options,
+            depth,
+            mark,
+            children: &[],
+            next: 0,
+            indented: false,
+        }
+    }
+
+    /// Children of an indented element sit one level deeper; inside
+    /// mixed content depth no longer matters.
+    const fn child_depth(&self) -> usize {
+        if self.indented {
+            self.depth + 1
+        } else {
+            self.depth
+        }
     }
 }
