@@ -29,6 +29,12 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
 - **Lockfiles moved off the yanked serde 1.0.229** (and its `serde_core`
   and `serde_derive`) to 1.0.230, which `cargo deny` required.
+- **`try_to_xml` refuses a tree too deep to read back.** A tree built
+  through the mutation API can nest past `Limits::max_depth` (256 by
+  default), and `try_to_xml` returned `Ok` for output `parse` then
+  refused. It now returns the new `SerialiseError::TooDeep { depth,
+  limit }`; `SerialiseError` is `#[non_exhaustive]`, so this is not a
+  breaking change. `to_xml` still writes any depth.
 
 ## [0.0.21] - 2026-12-08
 

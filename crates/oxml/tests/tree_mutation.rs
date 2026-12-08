@@ -744,3 +744,29 @@ fn a_cloned_document_is_independent() {
     assert_eq!(copy.to_xml(), "<top><a/></top>");
     assert_eq!(doc.to_xml(), "<top/>");
 }
+
+#[test]
+fn try_to_xml_refuses_a_tree_parsing_would_refuse_for_depth() {
+    // 256 nested elements parse under the default limits; 257 do not,
+    // so writing 257 cannot round-trip.
+    let limit = oxml::Limits::default().max_depth;
+    let chain = |depth: usize| {
+        let mut doc = Document::empty();
+        let mut at = doc.root();
+        for _ in 0..depth {
+            at = doc.append_element(at, None, "a").unwrap();
+        }
+        doc
+    };
+    let fits = chain(limit).try_to_xml().unwrap();
+    assert!(oxml::parse(&fits).is_ok());
+    let deep = chain(limit + 1);
+    assert_eq!(
+        deep.try_to_xml(),
+        Err(oxml::SerialiseError::TooDeep {
+            depth: limit + 1,
+            limit
+        })
+    );
+    assert!(oxml::parse(&deep.to_xml()).is_err());
+}
