@@ -605,3 +605,44 @@ fn stream_duplicate_attribute_check_is_not_quadratic() {
     assert_eq!(events, 42);
     assert_eq!(refused, Err(ErrorKind::DuplicateAttribute("a".to_owned())));
 }
+
+#[test]
+fn attlist_default_check_does_not_recurse_whatever_the_depth_limit() {
+    // A caller may raise `max_entity_depth` far past the default. The
+    // check must then cost heap, not call stack: an 80,000-link chain
+    // on a 256 KiB thread used to overflow it. Run in a child so an
+    // overflow fails this test instead of killing the harness.
+    const CHILD: &str = "OXML_ATTLIST_DEPTH_PROBE";
+    if std::env::var_os(CHILD).is_some() {
+        let worker = std::thread::Builder::new()
+            .stack_size(256 * 1024)
+            .spawn(|| {
+                let mut limits = Limits::default();
+                limits.max_entity_depth = 1_000_000;
+                parse_with(&attlist_entity_chain(80_000, 1), limits)
+                    .map(|_| ())
+                    .map_err(|e| e.kind)
+            })
+            .unwrap();
+        let result = worker.join().unwrap();
+        assert!(
+            result.is_ok() || result == Err(ErrorKind::EntityLimitExceeded),
+            "{result:?}"
+        );
+        return;
+    }
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "attlist_default_check_does_not_recurse_whatever_the_depth_limit",
+        ])
+        .env(CHILD, "1")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "the check must not overflow: {}\n{}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
+    );
+}

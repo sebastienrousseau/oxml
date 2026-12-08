@@ -10,7 +10,20 @@ core is at `0.0.X` then so is every satellite, so there is never a
 compatibility table to consult. Versions advance in `0.0.1` steps along
 the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
-## [Unreleased]
+## [0.0.22] - Unreleased
+
+### Security
+
+- **`<!ATTLIST>` defaults are checked without recursion.** 0.0.21
+  bounded the check by `Limits::max_entity_depth`, but each level was
+  still a call, so a caller who raised that limit far enough could
+  overflow the stack again. The check now keeps the entities it is
+  inside on an explicit stack, with a set for the recursion check: an
+  80,000-entity chain with the limit at 1,000,000 finishes on a
+  256 KiB thread.
+- The inputs behind GHSA-ccjf-58vf-f66c are committed as fuzz seeds
+  for the `parse` and `stream` targets, with a wide-element seed for
+  the streaming duplicate-attribute check.
 
 ### Fixed
 
