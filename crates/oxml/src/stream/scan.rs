@@ -105,15 +105,35 @@ impl Carried {
     }
 
     /// Take the state back from a parser [`Self::lend`] made.
+    ///
+    /// The interned names and the checked-entity cache are caches: no
+    /// name id outlives the event that made it (open elements are kept
+    /// by name in [`Cursor::open`]), and an entity dropped from the
+    /// cache is only checked again. So past [`Self::CACHE_CAP`] entries
+    /// each is emptied, which keeps a stream of unique names in bounded
+    /// memory; they only grew before.
     fn reclaim(&mut self, parser: Parser<'_>) {
         self.depth = parser.depth;
-        self.document = Some(parser.doc);
-        self.names = parser.name_index;
         self.namespaces = parser.ns;
         self.dtd = parser.dtd;
         self.entity_budget = parser.entity_budget;
-        self.entity_cache = parser.entity_cache;
+        if parser.doc.names.len() > Self::CACHE_CAP {
+            self.document = Some(Box::new(Document::placeholder()));
+            self.names = alloc::collections::BTreeMap::new();
+        } else {
+            self.document = Some(parser.doc);
+            self.names = parser.name_index;
+        }
+        self.entity_cache = if parser.entity_cache.len() > Self::CACHE_CAP {
+            alloc::collections::BTreeSet::new()
+        } else {
+            parser.entity_cache
+        };
     }
+
+    /// Entries the name table or the entity cache may hold between
+    /// events before they are emptied.
+    const CACHE_CAP: usize = 4_096;
 }
 
 /// Where the scan has reached in the document.
