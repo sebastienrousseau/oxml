@@ -1,10 +1,17 @@
 #![no_main]
-//! Arbitrary bytes must never panic the parser.
+//! Arbitrary bytes must never panic the parser, and what it accepts
+//! must survive a round trip.
 //!
 //! The contract is total: any input at all produces `Ok` or `Err`, and
 //! nothing else. A panic is a denial of service for every caller that
 //! parses input it did not write, which is all four of this crate's
 //! front ends.
+//!
+//! `to_xml` promises output that reads back as the same document, so
+//! for every accepted input it must parse again and write out the same
+//! bytes: serialisation is a fixed point after one pass. Only a
+//! resource limit on the second parse excuses a failure, since
+//! expanding entities can make the output larger than the input.
 
 use libfuzzer_sys::fuzz_target;
 
@@ -38,5 +45,35 @@ fuzz_target!(|data: &[u8]| {
         let _ = doc.root_element();
         let _ = doc.len();
         let _ = doc.is_empty();
+
+        let once = doc.to_xml();
+        match oxml::parse(&once) {
+            Ok(again) => assert_eq!(
+                again.to_xml(),
+                once,
+                "to_xml is not a fixed point for {text:?}"
+            ),
+            Err(e) if is_limit(&e.kind) => {}
+            Err(e) => {
+                panic!("to_xml wrote {once:?}, which does not parse: {e}")
+            }
+        }
     }
 });
+
+/// A resource limit rather than a well-formedness error.
+fn is_limit(kind: &oxml::ErrorKind) -> bool {
+    use oxml::ErrorKind as K;
+    matches!(
+        kind,
+        K::EntityLimitExceeded
+            | K::DepthLimitExceeded
+            | K::AttributeTooLarge
+            | K::NameTooLong
+            | K::TextTooLong
+            | K::TooManyNodes
+            | K::ConstructTooLarge
+            | K::InputTooLarge
+            | K::DocumentTooLarge
+    )
+}

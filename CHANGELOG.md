@@ -51,6 +51,14 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
   4,096 entries; no name id outlives its event, so nothing else
   changes. Reading 200,000 unique names from a source peaks at 1.1 MB,
   as 20,000 do; it was 84 MB.
+- **A grammar-based DTD fuzz target**, `dtd_grammar`. It builds internal
+  subsets with entity chains, fan-out and references in content and in
+  `<!ATTLIST>` defaults, and fails on any parse under `Limits::strict()`
+  slower than 100 ms plus 1 ms per KiB. Byte-level fuzzing never wrote
+  such DTDs, which is why it missed GHSA-ccjf-58vf-f66c.
+- **The `parse` fuzz target checks round trips**: every accepted input's
+  `to_xml` must parse again and serialise to the same bytes. The 1,938
+  W3C suite documents oxml accepts all pass.
 - The inputs behind GHSA-ccjf-58vf-f66c are committed as fuzz seeds
   for the `parse` and `stream` targets, with a wide-element seed for
   the streaming duplicate-attribute check.

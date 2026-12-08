@@ -26,6 +26,13 @@ debug-assertions = true
 overflow-checks = true
 
 [[bin]]
+name = "dtd_grammar"
+path = "fuzz_targets/dtd_grammar.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "mutate"
 path = "fuzz_targets/mutate.rs"
 test = false
