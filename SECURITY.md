@@ -7,6 +7,19 @@ fixes. The whole suite (oxml, oxml-cli, oxml-wasm, oxml-mcp, oxml-lsp,
 xmlschema, oxml-json) ships at one version, so a fix lands in all of
 them at once.
 
+| Version | Security fixes |
+| ------- | -------------- |
+| latest `0.0.x` | yes |
+| any earlier `0.0.x` | no: upgrade; `0.0.x` releases are additive unless the changelog marks a change as breaking |
+
+A release stops receiving fixes the day the next one ships. A fix ships
+as a new `0.0.x` release, and its advisory (GitHub, RustSec, CVE) names
+the first fixed version. From 1.0 this table will name a support period
+for the previous minor release as well.
+
+How to check that a release is the one this repository built:
+[doc/VERIFYING.md](doc/VERIFYING.md).
+
 ## Reporting a vulnerability
 
 Please report privately, not as a public issue, through

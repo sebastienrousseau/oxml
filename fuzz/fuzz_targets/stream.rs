@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 #![no_main]
 //! The event reader must agree with the tree parser on arbitrary input.
 //!

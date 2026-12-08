@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 #![no_main]
 //! DTDs built from a small grammar must parse in time proportional to
 //! their size.

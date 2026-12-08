@@ -59,6 +59,17 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
 - **The `parse` fuzz target checks round trips**: every accepted input's
   `to_xml` must parse again and serialise to the same bytes. The 1,938
   W3C suite documents oxml accepts all pass.
+- **Repository files for contributors and verifiers:** `AGENTS.md`,
+  `SUPPORT.md`, `DEVELOPMENT.md` (every CI check, runnable locally),
+  `.editorconfig`, a local-only pre-commit config, a dev container,
+  `KEYS.asc` with the signing keys' fingerprints, and
+  `doc/VERIFYING.md`, whose tag, checksum and provenance steps were run
+  against v0.0.21. `SECURITY.md` states the support period.
+- **REUSE-style licensing:** `LICENSES/` holds both licence texts,
+  every Rust, Python and shell file carries an SPDX header, and
+  `scripts/check-spdx.py` enforces both in the gate and CI.
+- The issue chooser's "Question" link pointed at GitHub Discussions,
+  which are not enabled; it now points at `SUPPORT.md`.
 - The inputs behind GHSA-ccjf-58vf-f66c are committed as fuzz seeds
   for the `parse` and `stream` targets, with a wide-element seed for
   the streaming duplicate-attribute check.

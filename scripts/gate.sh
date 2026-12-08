@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
 #
 # Core CI checks, locally, in the order that fails fastest. Coverage,
 # Miri, fuzzing and advisory scans run separately in isolated CI jobs.
@@ -118,6 +120,9 @@ step "package claims" python3 scripts/check-package.py
 # Per-function complexity against the committed baseline: a new
 # offender or a worse one fails; see the script for the ceilings.
 step "complexity ratchet" python3 scripts/check-complexity.py
+# Every source file carries an SPDX header whose licences have texts in
+# LICENSES/ (an in-house stand-in for `reuse lint`).
+step "SPDX headers"   python3 scripts/check-spdx.py
 
 step "MSRV $MSRV" env RUSTUP_TOOLCHAIN="$MSRV" cargo build --workspace --all-features
 

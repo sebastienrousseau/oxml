@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 #![no_main]
 //! Limits must hold for arbitrary input, and must not change whether a
 //! document is *accepted* except by rejecting it.
