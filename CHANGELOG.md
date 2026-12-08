@@ -29,6 +29,20 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
 - **Lockfiles moved off the yanked serde 1.0.229** (and its `serde_core`
   and `serde_derive`) to 1.0.230, which `cargo deny` required.
+- **The entity-expansion budget charges each character once.**
+  `Limits::max_entity_expansion` was charged again at every level an
+  expansion passed through, and again by the check of each entity, so
+  1,000 characters reached through eight nested entities needed a
+  budget of more than 5,000 and correct documents failed early. Text
+  is now charged once, where it is copied. Checking an entity's
+  replacement text checks the entities it references (once each)
+  without expanding them: each internal entity must be well-formed on
+  its own.
+- **Limit errors in external declarations built from parameter
+  entities are reported.** A declaration in the external subset that
+  holds a parameter-entity reference and fails to parse only marks the
+  DTD incomplete; a resource limit hit inside one did the same, and
+  the document was accepted. Limit errors now fail the parse.
 - **`try_to_xml` refuses a tree too deep to read back.** A tree built
   through the mutation API can nest past `Limits::max_depth` (256 by
   default), and `try_to_xml` returned `Ok` for output `parse` then

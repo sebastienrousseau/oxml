@@ -10,7 +10,6 @@ crates/oxml/src/dtd.rs	DtdParser<'a>::parse_notation_decl	14	7	21	26
 crates/oxml/src/dtd.rs	expand_pes	8	5	37	43
 crates/oxml/src/dtd.rs	validate_entity_value	14	23	35	65
 crates/oxml/src/error.rs	ErrorKind::fmt	26	1	15	75
-crates/oxml/src/parser.rs	Parser<'a>::expand_text	19	8	43	84
 crates/oxml/src/parser.rs	Parser<'a>::parse_attributes	11	7	31	45
 crates/oxml/src/parser.rs	Parser<'a>::parse_document	15	14	28	48
 crates/oxml/src/parser.rs	Parser<'a>::parse_entity_body	12	10	22	35

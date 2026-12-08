@@ -266,6 +266,12 @@ pub(crate) fn error_kind(reason: &'static str) -> crate::ErrorKind {
     }
 }
 
+/// Whether `reason` is a resource limit rather than a syntax error:
+/// every reason [`error_kind`] does not report as `MalformedDtd`.
+fn is_limit(reason: &'static str) -> bool {
+    !matches!(error_kind(reason), crate::ErrorKind::MalformedDtd(_))
+}
+
 /// Add `bytes` to a running total and refuse once it passes `max`.
 fn charge(
     spent: &mut usize,
@@ -818,7 +824,14 @@ impl<'a> DtdParser<'a> {
         dtd.pe_spent = budget.spent;
         let parsed = match expanded? {
             Some(text) => {
-                self.nested(&text).parse_markup_decl(dtd, depth).is_ok()
+                match self.nested(&text).parse_markup_decl(dtd, depth) {
+                    Ok(()) => true,
+                    // A resource limit is not a declaration we failed to
+                    // understand: leaving the DTD "incomplete" for it
+                    // accepted the document the limit was there to refuse.
+                    Err(err) if is_limit(err.1) => return Err(err),
+                    Err(_) => false,
+                }
             }
             None => false,
         };

@@ -100,6 +100,7 @@ impl Carried {
             entity_depth: 0,
             standalone: self.standalone,
             entity_cache: core::mem::take(&mut self.entity_cache),
+            validating: false,
         }
     }
 
