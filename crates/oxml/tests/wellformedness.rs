@@ -506,3 +506,48 @@ mod prolog_and_names {
         assert!(parse(source).is_ok(), "CDATA in replacement text");
     }
 }
+
+/// Namespaces in XML: a `QName` is an `NCName`, or two `NCName`s joined
+/// by one colon. `Name` alone allows `:`, `:a`, `a:` and `a:b:c`.
+mod qualified_names {
+    use super::{ErrorKind, parse};
+
+    fn stream(source: &str) -> Result<(), ErrorKind> {
+        let mut reader =
+            oxml::stream::Reader::new(source).map_err(|e| e.kind)?;
+        while reader.next_event().map_err(|e| e.kind)?.is_some() {}
+        Ok(())
+    }
+
+    #[test]
+    fn a_name_with_an_empty_part_or_two_colons_is_rejected() {
+        // `<: xmlns=""/>` was accepted, and `to_xml` wrote `< xmlns=""/>`,
+        // which does not parse: found by the `parse` fuzz target's
+        // round-trip check. The empty prefix resolved to the default
+        // namespace.
+        for source in [
+            r#"<: xmlns=""/>"#,
+            r#"<:a xmlns="u"/>"#,
+            r#"<a: xmlns:a="u"/>"#,
+            r#"<a:b:c xmlns:a="u"/>"#,
+            r#"<r :a="1" xmlns="u"/>"#,
+            r#"<r xmlns:a="u" a:="1"/>"#,
+            r#"<r xmlns:a="u" a:b:c="1"/>"#,
+        ] {
+            let error = parse(source).expect_err(source);
+            assert_eq!(error.kind, ErrorKind::InvalidName, "{source}");
+            assert_eq!(stream(source), Err(ErrorKind::InvalidName), "{source}");
+        }
+    }
+
+    #[test]
+    fn qualified_names_still_parse() {
+        for source in [
+            r#"<a:b xmlns:a="u" a:c="1" xml:lang="en"/>"#,
+            r#"<b xmlns="u"/>"#,
+        ] {
+            assert!(parse(source).is_ok(), "{source}");
+            assert_eq!(stream(source), Ok(()), "{source}");
+        }
+    }
+}
