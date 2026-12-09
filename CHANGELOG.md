@@ -10,7 +10,7 @@ core is at `0.0.X` then so is every satellite, so there is never a
 compatibility table to consult. Versions advance in `0.0.1` steps along
 the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
-## [0.0.22] - Unreleased
+## [0.0.22] - 2026-12-09
 
 ### Changed
 
@@ -44,12 +44,13 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
   inside on an explicit stack, with a set for the recursion check: an
   80,000-entity chain with the limit at 1,000,000 finishes on a
   256 KiB thread.
-- **The streaming reader holds bounded memory for any names.** Its
-  name table and its cache of checked entity text only grew, so a
-  document whose elements all had different names held memory in
-  proportion to its length. Both are now emptied between events past
-  4,096 entries; no name id outlives its event, so nothing else
-  changes. Reading 200,000 unique names from a source peaks at 1.1 MB,
+- **The streaming reader holds bounded memory for any names**
+  (GHSA-jxm2-mmgm-ggm5). Its name table and its cache of checked
+  entity text only grew, so a document whose elements all had
+  different names held memory in proportion to its length; every
+  release from 0.0.7 was affected. Both are now emptied between
+  events past 4,096 entries; no name id outlives its event, so
+  nothing else changes. Reading 200,000 unique names from a source peaks at 1.1 MB,
   as 20,000 do; it was 84 MB.
 - **A grammar-based DTD fuzz target**, `dtd_grammar`. It builds internal
   subsets with entity chains, fan-out and references in content and in
