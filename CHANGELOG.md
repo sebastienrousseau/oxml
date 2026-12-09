@@ -10,6 +10,13 @@ core is at `0.0.X` then so is every satellite, so there is never a
 compatibility table to consult. Versions advance in `0.0.1` steps along
 the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
+## [Unreleased]
+
+### Fixed
+
+- **Lockfiles moved off the yanked serde 1.0.229** (and its `serde_core`
+  and `serde_derive`) to 1.0.230, which `cargo deny` required.
+
 ## [0.0.21] - 2026-12-08
 
 ### Added
