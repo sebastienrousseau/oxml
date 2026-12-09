@@ -2094,6 +2094,22 @@ impl<'a> Parser<'a> {
         Ok(&rest[..end])
     }
 
+    /// The namespace a declared prefix is bound to.
+    ///
+    /// `xml` is bound by specification and never declared.
+    fn prefix_uri<'q>(
+        &'q self,
+        prefix: &str,
+        offset: usize,
+    ) -> Result<&'q str> {
+        if prefix == "xml" {
+            return Ok("http://www.w3.org/XML/1998/namespace");
+        }
+        self.ns.resolve(prefix).ok_or_else(|| {
+            Error::new(ErrorKind::UnboundPrefix(prefix.to_owned()), offset)
+        })
+    }
+
     /// Split a `QName` and resolve its prefix.
     ///
     /// `is_element` matters: an unprefixed *element* name takes the
@@ -2112,22 +2128,9 @@ impl<'a> Parser<'a> {
         is_element: bool,
         offset: usize,
     ) -> Result<(&'q str, Option<&'q str>)> {
-        match qname.split_once(':') {
+        match split_qname(qname, offset)? {
             Some((prefix, local)) => {
-                // `xml` is bound by specification and never declared.
-                if prefix == "xml" {
-                    return Ok((
-                        local,
-                        Some("http://www.w3.org/XML/1998/namespace"),
-                    ));
-                }
-                let uri = self.ns.resolve(prefix).ok_or_else(|| {
-                    Error::new(
-                        ErrorKind::UnboundPrefix(prefix.to_owned()),
-                        offset,
-                    )
-                })?;
-                Ok((local, Some(uri)))
+                Ok((local, Some(self.prefix_uri(prefix, offset)?)))
             }
             None if is_element => match self.ns.resolve("") {
                 Some(uri) if !uri.is_empty() => Ok((qname, Some(uri))),
@@ -2188,23 +2191,11 @@ impl<'a> Parser<'a> {
         is_element: bool,
         offset: usize,
     ) -> Result<ExpandedName> {
-        match qname.split_once(':') {
-            Some((prefix, local)) => {
-                // `xml` is bound by specification and never declared.
-                if prefix == "xml" {
-                    return Ok(ExpandedName::qualified(
-                        "http://www.w3.org/XML/1998/namespace",
-                        local,
-                    ));
-                }
-                let uri = self.ns.resolve(prefix).ok_or_else(|| {
-                    Error::new(
-                        ErrorKind::UnboundPrefix(prefix.to_owned()),
-                        offset,
-                    )
-                })?;
-                Ok(ExpandedName::qualified(uri, local))
-            }
+        match split_qname(qname, offset)? {
+            Some((prefix, local)) => Ok(ExpandedName::qualified(
+                self.prefix_uri(prefix, offset)?,
+                local,
+            )),
             None => {
                 if is_element {
                     match self.ns.resolve("") {
@@ -3041,5 +3032,22 @@ pub(crate) fn declared_version(input: &str) -> Result<Version> {
         // processor should accept the document and process it as 1.0.
         v if v.starts_with("1.") => Ok(Version::V10),
         _ => Err(Error::new(ErrorKind::UnsupportedVersion, 0)),
+    }
+}
+
+/// Split a qualified name at its colon.
+///
+/// Namespaces in XML makes a `QName` an `NCName`, or two joined by one
+/// colon; `Name` alone allows `:`, `:a`, `a:` and `a:b:c`. An empty
+/// prefix used to resolve to the default namespace, so `<: xmlns=""/>`
+/// parsed and serialised as `< xmlns=""/>`.
+fn split_qname(qname: &str, offset: usize) -> Result<Option<(&str, &str)>> {
+    match qname.split_once(':') {
+        Some((prefix, local))
+            if prefix.is_empty() || local.is_empty() || local.contains(':') =>
+        {
+            Err(Error::new(ErrorKind::InvalidName, offset))
+        }
+        parts => Ok(parts),
     }
 }

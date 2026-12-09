@@ -77,6 +77,13 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
 ### Fixed
 
+- **A qualified name with an empty part, or two colons, is refused.**
+  `<: xmlns=""/>` parsed, its empty prefix resolving to the default
+  namespace, and `to_xml` wrote `< xmlns=""/>`, which does not parse.
+  `:a`, `a:` and `a:b:c` as element or attribute names now fail with
+  `ErrorKind::InvalidName` in the tree parser and the streaming reader,
+  as Namespaces in XML requires. Found by the `parse` fuzz target's new
+  round-trip check; the input is a seed.
 - **Lockfiles moved off the yanked serde 1.0.229** (and its `serde_core`
   and `serde_derive`) to 1.0.230, which `cargo deny` required.
 - **The entity-expansion budget charges each character once.**
