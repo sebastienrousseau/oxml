@@ -266,6 +266,12 @@ pub(crate) fn error_kind(reason: &'static str) -> crate::ErrorKind {
     }
 }
 
+/// Whether `reason` is a resource limit rather than a syntax error:
+/// every reason [`error_kind`] does not report as `MalformedDtd`.
+fn is_limit(reason: &'static str) -> bool {
+    !matches!(error_kind(reason), crate::ErrorKind::MalformedDtd(_))
+}
+
 /// Add `bytes` to a running total and refuse once it passes `max`.
 fn charge(
     spent: &mut usize,
@@ -818,7 +824,14 @@ impl<'a> DtdParser<'a> {
         dtd.pe_spent = budget.spent;
         let parsed = match expanded? {
             Some(text) => {
-                self.nested(&text).parse_markup_decl(dtd, depth).is_ok()
+                match self.nested(&text).parse_markup_decl(dtd, depth) {
+                    Ok(()) => true,
+                    // A resource limit is not a declaration we failed to
+                    // understand: leaving the DTD "incomplete" for it
+                    // accepted the document the limit was there to refuse.
+                    Err(err) if is_limit(err.1) => return Err(err),
+                    Err(_) => false,
+                }
             }
             None => false,
         };
@@ -1225,11 +1238,7 @@ impl<'a> DtdParser<'a> {
         if text.len() > self.limits.max_attribute_size {
             return Err((offset, LIMIT_ATTRIBUTE));
         }
-        let mut walk = DefaultWalk {
-            visiting: Vec::new(),
-            checked: BTreeSet::new(),
-            max_depth: self.limits.max_entity_depth,
-        };
+        let mut walk = DefaultWalk::new(self.limits.max_entity_depth);
         check_att_value(text, offset, dtd, &mut walk)
     }
 
@@ -1627,18 +1636,34 @@ fn is_pubid_char(c: char) -> bool {
 
 /// State for checking one `<!ATTLIST>` default.
 ///
-/// `checked` holds every internal entity already found well-formed
-/// for this default, so each is walked once however many times it is
-/// referenced: without it a DTD whose entities each refer to the
-/// previous one twice costs 2^n walks. `max_depth` bounds nesting the
-/// way [`Limits::max_entity_depth`] bounds it in content, which also
-/// bounds this function's recursion.
+/// The walk keeps the entities it is inside on an explicit stack, so
+/// nesting costs heap, never call stack, whatever `max_depth` a caller
+/// sets. `checked` holds every internal entity already found
+/// well-formed for this default, so each is walked once however many
+/// times it is referenced: without it a DTD whose entities each refer
+/// to the previous one twice costs 2^n walks. `max_depth` bounds
+/// nesting the way [`Limits::max_entity_depth`] bounds it in content.
 ///
 /// [`Limits::max_entity_depth`]: crate::Limits::max_entity_depth
 struct DefaultWalk<'n> {
-    visiting: Vec<&'n str>,
+    /// The text still to scan at each level, and the entity whose
+    /// replacement text it is; the bottom frame is the default itself.
+    stack: Vec<(Option<&'n str>, &'n str)>,
+    /// The entities on `stack`, for the recursion check.
+    on_stack: BTreeSet<&'n str>,
     checked: BTreeSet<&'n str>,
     max_depth: usize,
+}
+
+impl DefaultWalk<'_> {
+    fn new(max_depth: usize) -> Self {
+        Self {
+            stack: Vec::new(),
+            on_stack: BTreeSet::new(),
+            checked: BTreeSet::new(),
+            max_depth,
+        }
+    }
 }
 
 fn check_att_value<'n>(
@@ -1647,44 +1672,73 @@ fn check_att_value<'n>(
     dtd: &'n Dtd,
     walk: &mut DefaultWalk<'n>,
 ) -> Result<(), DtdError> {
-    // `AttValue ::= '"' ([^<&"] | Reference)* '"'`. A literal `<` is
-    // forbidden here exactly as it is in a document.
-    if text.contains('<') {
-        return Err((offset, "`<` is not allowed in an attribute value"));
-    }
-
-    let mut rest = text;
-    while let Some(i) = rest.find('&') {
-        let tail = &rest[i + 1..];
-        let Some(semi) = tail.find(';') else {
-            return Err((offset, "unterminated reference in a default value"));
+    check_no_lt(text, offset)?;
+    walk.stack.push((None, text));
+    while let Some((_, rest)) = walk.stack.last_mut() {
+        let Some((name, after)) = next_default_reference(rest, offset)? else {
+            if let Some((Some(done), _)) = walk.stack.pop() {
+                let _ = walk.on_stack.remove(done);
+                let _ = walk.checked.insert(done);
+            }
+            continue;
         };
-        let name = &tail[..semi];
-        rest = &tail[semi + 1..];
-
-        check_default_reference(name, offset, dtd, walk)?;
+        *rest = after;
+        if let Some(inner) = default_reference_text(name, offset, dtd, walk)? {
+            // The bottom frame is the default, not an entity.
+            if walk.stack.len() > walk.max_depth {
+                return Err((offset, LIMIT_ENTITY));
+            }
+            check_no_lt(inner, offset)?;
+            let _ = walk.on_stack.insert(name);
+            walk.stack.push((Some(name), inner));
+        }
     }
     Ok(())
 }
 
-/// Check one reference `&name;` found in an `<!ATTLIST>` default.
-fn check_default_reference<'n>(
+/// `AttValue ::= '"' ([^<&"] | Reference)* '"'`: a literal `<` is
+/// forbidden here exactly as it is in a document.
+fn check_no_lt(text: &str, offset: usize) -> Result<(), DtdError> {
+    if text.contains('<') {
+        return Err((offset, "`<` is not allowed in an attribute value"));
+    }
+    Ok(())
+}
+
+/// The next `&name;` in `text`, and the text after it.
+fn next_default_reference(
+    text: &str,
+    offset: usize,
+) -> Result<Option<(&str, &str)>, DtdError> {
+    let Some(i) = text.find('&') else {
+        return Ok(None);
+    };
+    let tail = &text[i + 1..];
+    let Some(semi) = tail.find(';') else {
+        return Err((offset, "unterminated reference in a default value"));
+    };
+    Ok(Some((&tail[..semi], &tail[semi + 1..])))
+}
+
+/// Check one reference `&name;` found in an `<!ATTLIST>` default:
+/// the replacement text still to walk, or `None` when there is none.
+fn default_reference_text<'n>(
     name: &'n str,
     offset: usize,
     dtd: &'n Dtd,
-    walk: &mut DefaultWalk<'n>,
-) -> Result<(), DtdError> {
+    walk: &DefaultWalk<'n>,
+) -> Result<Option<&'n str>, DtdError> {
     // Character references stand for characters and are always
     // fine; `validate_entity_value`'s rules cover their syntax.
     if name.starts_with('#')
         || decode_predefined_name(name)
         || walk.checked.contains(name)
     {
-        return Ok(());
+        return Ok(None);
     }
 
     // `WFC: No Recursion`.
-    if walk.visiting.contains(&name) {
+    if walk.on_stack.contains(name) {
         return Err((offset, "an entity in a default value refers to itself"));
     }
 
@@ -1694,7 +1748,7 @@ fn check_default_reference<'n>(
         // subset is absent here -- which is the rule: a reference
         // must not precede its declaration.
         if dtd.incomplete {
-            return Ok(());
+            return Ok(None);
         }
         return Err((
             offset,
@@ -1702,15 +1756,7 @@ fn check_default_reference<'n>(
              declared, or is declared after it",
         ));
     };
-    let inner = internal_replacement(value, offset)?;
-    if walk.visiting.len() >= walk.max_depth {
-        return Err((offset, LIMIT_ENTITY));
-    }
-    walk.visiting.push(name);
-    check_att_value(inner, offset, dtd, walk)?;
-    let _ = walk.visiting.pop();
-    let _ = walk.checked.insert(name);
-    Ok(())
+    internal_replacement(value, offset).map(Some)
 }
 
 /// The replacement text of an entity a default may reference.

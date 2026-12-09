@@ -217,6 +217,13 @@ impl XPath {
     /// variables evaluates to an empty node-set, since nothing binds
     /// them here. [`XPath::evaluate_with`] reports both as errors.
     ///
+    /// **Unbounded.** Being infallible, this cannot report a limit, so
+    /// it runs under none: an expression such as `count(//a[//a[//a]])`
+    /// costs the cube of the document's size. For an expression or a
+    /// document you do not trust, use [`XPath::evaluate_with`], whose
+    /// [`EvalContext::new`] carries the default [`EvalLimits`], or
+    /// [`Document::xpath_one`](crate::Document::xpath_one).
+    ///
     /// A document mutated since its order cache was last refreshed
     /// (see [`Document::is_order_dirty`]) costs one extra pre-order
     /// walk per evaluation, so that node-sets still come back in
@@ -251,8 +258,28 @@ impl XPath {
         // Outside strict mode the evaluator reports nothing: every
         // type error has a silent value, and the only variables it
         // could fail to find were refused above.
-        eval::evaluate(doc, &self.expr, context, &EvalContext::default(), false)
+        // Unbounded: this entry point cannot report a limit, and an
+        // empty answer in place of one would be silently wrong.
+        let unbounded = EvalContext::new().unbounded();
+        eval::evaluate(doc, &self.expr, context, &unbounded, false)
             .unwrap_or_else(|_| Value::NodeSet(Vec::new()))
+    }
+
+    /// [`Self::evaluate`]'s lenient answer under `limits`, for the
+    /// typed queries, which can report a limit.
+    pub(crate) fn evaluate_bounded(
+        &self,
+        doc: &Document,
+        limits: EvalLimits,
+    ) -> Result<Value, &'static str> {
+        if !self.variables.is_empty() {
+            return Ok(Value::NodeSet(Vec::new()));
+        }
+        let context = EvalContext::new().with_limits(limits);
+        match eval::evaluate(doc, &self.expr, doc.root(), &context, false) {
+            Err(EvalError::LimitExceeded(resource)) => Err(resource),
+            other => Ok(other.unwrap_or_else(|_| Value::NodeSet(Vec::new()))),
+        }
     }
 
     /// Evaluate against a document with variables bound, reporting

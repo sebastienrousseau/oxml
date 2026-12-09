@@ -10,12 +10,95 @@ core is at `0.0.X` then so is every satellite, so there is never a
 compatibility table to consult. Versions advance in `0.0.1` steps along
 the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
-## [Unreleased]
+## [0.0.22] - 2026-12-09
+
+### Changed
+
+- **Fallible XPath entry points are bounded by default (breaking).**
+  `EvalContext::new()` and `EvalContext::default()` now carry the
+  default `EvalLimits`, and `Document::xpath_one` and
+  `Document::xpath_all` evaluate under them; they were unbounded, so
+  an expression such as `count(//a[//a[//a]])` ran for seconds on 400
+  elements. A query over the budget fails with the new
+  `QueryError::LimitExceeded` or `EvalError::LimitExceeded`.
+  `QueryError` is now `#[non_exhaustive]`.
+  - To keep the old behaviour for a trusted expression and document,
+    use `EvalContext::new().unbounded()`, or `Document::xpath_one_with`
+    and `Document::xpath_all_with` with your own `EvalLimits`.
+  - `XPath::evaluate` and `XPath::evaluate_from` are unchanged and stay
+    unbounded: they cannot report a limit, and an empty answer in
+    place of one would be wrong without saying so. Their documentation
+    now says so.
+
+### Added
+
+- `EvalContext::unbounded`, `Document::xpath_one_with` and
+  `Document::xpath_all_with`.
+
+### Security
+
+- **`<!ATTLIST>` defaults are checked without recursion.** 0.0.21
+  bounded the check by `Limits::max_entity_depth`, but each level was
+  still a call, so a caller who raised that limit far enough could
+  overflow the stack again. The check now keeps the entities it is
+  inside on an explicit stack, with a set for the recursion check: an
+  80,000-entity chain with the limit at 1,000,000 finishes on a
+  256 KiB thread.
+- **The streaming reader holds bounded memory for any names**
+  (GHSA-jxm2-mmgm-ggm5). Its name table and its cache of checked
+  entity text only grew, so a document whose elements all had
+  different names held memory in proportion to its length; every
+  release from 0.0.7 was affected. Both are now emptied between
+  events past 4,096 entries; no name id outlives its event, so
+  nothing else changes. Reading 200,000 unique names from a source peaks at 1.1 MB,
+  as 20,000 do; it was 84 MB.
+- **A grammar-based DTD fuzz target**, `dtd_grammar`. It builds internal
+  subsets with entity chains, fan-out and references in content and in
+  `<!ATTLIST>` defaults, and fails on any parse under `Limits::strict()`
+  slower than 100 ms plus 1 ms per KiB. Byte-level fuzzing never wrote
+  such DTDs, which is why it missed GHSA-ccjf-58vf-f66c.
+- **The `parse` fuzz target checks round trips**: every accepted input's
+  `to_xml` must parse again and serialise to the same bytes. The 1,938
+  W3C suite documents oxml accepts all pass.
+- **Repository files for contributors and verifiers:** `AGENTS.md`,
+  `SUPPORT.md`, `DEVELOPMENT.md` (every CI check, runnable locally),
+  `.editorconfig`, a local-only pre-commit config, a dev container,
+  `KEYS.asc` with the signing keys' fingerprints, and
+  `doc/VERIFYING.md`, whose tag, checksum and provenance steps were run
+  against v0.0.21. `SECURITY.md` states the support period.
+- **REUSE-style licensing:** `LICENSES/` holds both licence texts,
+  every Rust, Python and shell file carries an SPDX header, and
+  `scripts/check-spdx.py` enforces both in the gate and CI.
+- The issue chooser's "Question" link pointed at GitHub Discussions,
+  which are not enabled; it now points at `SUPPORT.md`.
+- The inputs behind GHSA-ccjf-58vf-f66c are committed as fuzz seeds
+  for the `parse` and `stream` targets, with a wide-element seed for
+  the streaming duplicate-attribute check.
 
 ### Fixed
 
 - **Lockfiles moved off the yanked serde 1.0.229** (and its `serde_core`
   and `serde_derive`) to 1.0.230, which `cargo deny` required.
+- **The entity-expansion budget charges each character once.**
+  `Limits::max_entity_expansion` was charged again at every level an
+  expansion passed through, and again by the check of each entity, so
+  1,000 characters reached through eight nested entities needed a
+  budget of more than 5,000 and correct documents failed early. Text
+  is now charged once, where it is copied. Checking an entity's
+  replacement text checks the entities it references (once each)
+  without expanding them: each internal entity must be well-formed on
+  its own.
+- **Limit errors in external declarations built from parameter
+  entities are reported.** A declaration in the external subset that
+  holds a parameter-entity reference and fails to parse only marks the
+  DTD incomplete; a resource limit hit inside one did the same, and
+  the document was accepted. Limit errors now fail the parse.
+- **`try_to_xml` refuses a tree too deep to read back.** A tree built
+  through the mutation API can nest past `Limits::max_depth` (256 by
+  default), and `try_to_xml` returned `Ok` for output `parse` then
+  refused. It now returns the new `SerialiseError::TooDeep { depth,
+  limit }`; `SerialiseError` is `#[non_exhaustive]`, so this is not a
+  breaking change. `to_xml` still writes any depth.
 
 ## [0.0.21] - 2026-12-08
 

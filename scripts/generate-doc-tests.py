@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
 """Turn every ```rust block under doc/ into a test.
 
 The README's blocks are compiled as doctests because lib.rs includes

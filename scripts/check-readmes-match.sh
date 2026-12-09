@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
 # The repo-root README and the crate README must be the same file.
 #
 # They are two files because GitHub reads the first and docs.rs reads

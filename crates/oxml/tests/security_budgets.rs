@@ -605,3 +605,152 @@ fn stream_duplicate_attribute_check_is_not_quadratic() {
     assert_eq!(events, 42);
     assert_eq!(refused, Err(ErrorKind::DuplicateAttribute("a".to_owned())));
 }
+
+#[test]
+fn attlist_default_check_does_not_recurse_whatever_the_depth_limit() {
+    // A caller may raise `max_entity_depth` far past the default. The
+    // check must then cost heap, not call stack: an 80,000-link chain
+    // on a 256 KiB thread used to overflow it. Run in a child so an
+    // overflow fails this test instead of killing the harness.
+    const CHILD: &str = "OXML_ATTLIST_DEPTH_PROBE";
+    if std::env::var_os(CHILD).is_some() {
+        let worker = std::thread::Builder::new()
+            .stack_size(256 * 1024)
+            .spawn(|| {
+                let mut limits = Limits::default();
+                limits.max_entity_depth = 1_000_000;
+                parse_with(&attlist_entity_chain(80_000, 1), limits)
+                    .map(|_| ())
+                    .map_err(|e| e.kind)
+            })
+            .unwrap();
+        let result = worker.join().unwrap();
+        assert!(
+            result.is_ok() || result == Err(ErrorKind::EntityLimitExceeded),
+            "{result:?}"
+        );
+        return;
+    }
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "attlist_default_check_does_not_recurse_whatever_the_depth_limit",
+        ])
+        .env(CHILD, "1")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "the check must not overflow: {}\n{}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn entity_budget_charges_each_expanded_character_once() {
+    // 1,000 characters reached through eight levels of entities cost
+    // 1,000 of the budget. Charging every level, and the check of each
+    // entity again, made this need more than five times that.
+    let leaf = "x".repeat(1_000);
+    let mut input = format!("<!DOCTYPE r [<!ENTITY e0 \"{leaf}\">");
+    for k in 1..=8 {
+        let _ = write!(input, "<!ENTITY e{k} \"&e{};\">", k - 1);
+    }
+    input.push_str("]><r>&e8;</r>");
+    let with_budget = |budget: usize| {
+        let mut limits = Limits::default();
+        limits.max_entity_expansion = budget;
+        parse_with(&input, limits).map(|_| ()).map_err(|e| e.kind)
+    };
+    assert_eq!(with_budget(1_000), Ok(()));
+    assert_eq!(with_budget(999), Err(ErrorKind::EntityLimitExceeded));
+}
+
+#[test]
+fn limit_errors_inside_parameter_entity_declarations_are_reported() {
+    // An ATTLIST default nested past `max_entity_depth` is refused when
+    // written directly, or through a parameter entity in the internal
+    // subset.
+    let mut input = String::from("<!DOCTYPE r [<!ENTITY e0 \"x\">");
+    for k in 1..=12 {
+        let _ = write!(input, "<!ENTITY e{k} \"&e{};\">", k - 1);
+    }
+    let direct = format!("{input}<!ATTLIST r a CDATA \"&e12;\">]><r/>");
+    let via_pe = format!(
+        "{input}<!ENTITY % d '<!ATTLIST r a CDATA \"&e12;\">'>%d;]><r/>"
+    );
+    for doc in [direct, via_pe] {
+        assert_eq!(
+            parse_and_stream(&doc),
+            [
+                Err(ErrorKind::EntityLimitExceeded),
+                Err(ErrorKind::EntityLimitExceeded)
+            ],
+            "{doc}"
+        );
+    }
+}
+
+#[test]
+fn limit_errors_in_external_declarations_built_from_parameter_entities() {
+    // In the external subset a declaration may hold a parameter-entity
+    // reference. Such a declaration that failed to parse only marked
+    // the DTD incomplete, which is right for one that cannot be
+    // resolved but dropped a limit error too, so the document was
+    // accepted.
+    let mut dtd = String::from("<!ENTITY e0 \"x\">");
+    for k in 1..=12 {
+        let _ = write!(dtd, "<!ENTITY e{k} \"&e{};\">", k - 1);
+    }
+    dtd.push_str("<!ENTITY % v '\"&e12;\"'><!ATTLIST r a CDATA %v;>");
+    let source = [("ext.dtd", dtd.as_str())];
+    let result = oxml::parse_with_external(
+        "<!DOCTYPE r SYSTEM \"ext.dtd\"><r/>",
+        Limits::default(),
+        &&source[..],
+    );
+    assert_eq!(
+        result.map(|_| ()).map_err(|e| e.kind),
+        Err(ErrorKind::EntityLimitExceeded)
+    );
+}
+
+#[cfg(feature = "xpath")]
+#[test]
+fn fallible_xpath_entry_points_are_bounded_by_default() {
+    use oxml::xpath::{EvalContext, EvalError, EvalLimits, QueryError};
+    // n^3 work on 400 elements: seconds unbounded, refused at once with
+    // the default budget.
+    let doc = oxml::parse(&format!("<r>{}</r>", "<a/>".repeat(400))).unwrap();
+    let heavy = "count(//a[//a[//a]])";
+    assert!(matches!(
+        doc.xpath_one::<f64>(heavy),
+        Err(QueryError::LimitExceeded(_))
+    ));
+    assert!(matches!(
+        doc.xpath_all::<String>("//a[//a[//a]]"),
+        Err(QueryError::LimitExceeded(_))
+    ));
+    let compiled = oxml::XPath::compile(heavy).unwrap();
+    assert!(matches!(
+        compiled.evaluate_with(&doc, &EvalContext::new()),
+        Err(EvalError::LimitExceeded(_))
+    ));
+    // A light query answers as before, and the opt-outs still answer
+    // the heavy one.
+    assert_eq!(doc.xpath_one::<f64>("count(//a)"), Ok(400.0));
+    let mut generous = EvalLimits::default();
+    generous.max_work = usize::MAX;
+    assert_eq!(
+        doc.xpath_one_with::<f64>("count(//a[//a])", generous),
+        Ok(400.0)
+    );
+    assert_eq!(
+        oxml::XPath::compile("count(//a[//a])")
+            .unwrap()
+            .evaluate_with(&doc, &EvalContext::new().unbounded())
+            .map(|v| v.to_str(&doc)),
+        Ok("400".to_owned())
+    );
+}

@@ -367,6 +367,50 @@ fn reading_from_a_source_does_not_hold_the_document() {
     );
 }
 
+/// Reading from a source stays bounded even when every element has a
+/// name the document has not used before.
+///
+/// The reader interns names and caches checked entity text across
+/// events. Both only grew, so a stream of unique names held memory in
+/// proportion to its length: the bounded-memory claim held only for
+/// documents that repeat their names.
+#[test]
+#[cfg(feature = "std")]
+fn reading_unique_names_from_a_source_stays_bounded() {
+    use oxml::stream::Reader;
+    use std::fmt::Write as _;
+    use std::io::Cursor;
+
+    let unique = |elements: usize| {
+        let mut doc = String::from("<r>");
+        for i in 0..elements {
+            let _ = write!(doc, "<n{i} a{i}=''/>");
+        }
+        doc.push_str("</r>");
+        doc
+    };
+    let peak_of = |source: String| {
+        let owned = source.into_bytes();
+        measure_peak(move || {
+            let mut reader =
+                Reader::from_reader(Cursor::new(owned)).expect("well-formed");
+            while reader.next_event().expect("valid").is_some() {}
+        })
+        .1
+    };
+
+    let small_peak = peak_of(unique(20_000));
+    let large_peak = peak_of(unique(200_000));
+    println!(
+        "20,000 unique names held {small_peak}; 200,000 held {large_peak}"
+    );
+    assert!(
+        large_peak < small_peak * 2,
+        "holding {large_peak} for ten times the unique names that held \
+         {small_peak} is a slope, not a bound"
+    );
+}
+
 /// Bytes currently held by the measured thread.
 ///
 /// Read from inside a measured closure, so that what it reports is

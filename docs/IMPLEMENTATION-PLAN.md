@@ -47,68 +47,75 @@ instructions only in the rendered artifact, never in the repository copy.
 | Field | Value |
 | --- | --- |
 | Status | Draft |
-| As of | 2026-12-05 |
-| Baseline | `sebastienrousseau/oxml` at `7332831`, tag `v0.0.20` (published 2026-12-05) |
+| As of | 2026-12-08 |
+| Baseline | `sebastienrousseau/oxml` at `1afd3e0`, tag `v0.0.21` (published 2026-12-08; the six satellites and the site are on 0.0.20); plan v5 audit at `923fe01` |
 | Scope | The oxml lockstep family: oxml (core), oxml-json, oxml-wasm, xmlschema, oxml-cli, oxml-lsp, oxml-mcp and oxmllib.github.io (oxmllib.com) |
 | Owner | Sebastien Rousseau |
-| Next review | At the 0.0.21 release or 2027-01-04, whichever comes first |
-| Plan version | 4 (history in section 15) |
+| Next review | At the 0.0.22 release or 2027-01-04, whichever comes first |
+| Plan version | 5 (history in section 15) |
 | View | <https://claude.ai/artifact/L52qsxSRpgJjSHykbCRhmY> |
 
 ## 1. Status
 
-### Status on 2026-12-05 (after the 0.0.20 release)
+### Status on 2026-12-08 (after the oxml 0.0.21 security release)
 
-0.0.20 (M10) is released on all 8 members: the seven crates are on
-crates.io and the site is live, each with a signed `v0.0.20` tag and a
-release page in the standard shape. Every member has zero open
-Dependabot, code-scanning and secret-scanning alerts, issues and pull
-requests, and green CI on `main`. Scorecard now scores
-Branch-Protection on all 7 crates (WP-SC5 DONE). One M10 item is left,
-and it is the owner's: revoking the old crates.io token (WP-SC1).
-Next is 0.0.21 (M11), supply-chain and community files and site
-credibility.
+oxml 0.0.21 is a security-only release. It fixes F69, F70, F71, F73
+and F76 (exponential ATTLIST-default checking, quadratic entity
+expansion, recursive serialiser overflow and the stream's
+duplicate-attribute check), published with advisory
+GHSA-ccjf-58vf-f66c. Because oxml took 0.0.21 for that release, the
+six satellites ship 0.0.21 as the M11 release, which restores
+lockstep; oxml's own M11 files ship in 0.0.22, the next release of
+the whole family. Every milestone from M12 on moves up one release
+(M12 is 0.0.23, M17 is 0.0.28 onward). The plan v5 audit (section 6,
+F69 to F90) re-scored C10 from 9 to 4 and C11 from 6 to 4, so the
+average falls from 6.4 to 5.9.
 
 | Measure | Value | How it was measured |
 | --- | --- | --- |
-| Release | 0.0.20 on all 8 members, published 2026-12-05 (oxml and oxml-json 10:55, xmlschema and oxml-wasm 11:53, oxml-cli, oxml-lsp and oxml-mcp 12:33, site 12:44 UTC) | `gh release view v0.0.20 -R sebastienrousseau/<repo> --json publishedAt`; crates.io `max_version` 0.0.20 for all 7, 2026-12-05 (VERIFIED) |
-| Other publications | `ghcr.io/sebastienrousseau/oxml-mcp:0.0.20` present; MCP Registry lists `io.github.sebastienrousseau/oxml-mcp` 0.0.20 as latest; oxmllib.com serves 0.0.20 and the oxml-wasm 0.0.20 engine (SHA-256 `170e8317...`) | `docker manifest inspect`, `registry.modelcontextprotocol.io/v0/servers`, `curl` of the live site, 2026-12-05 (VERIFIED) |
-| Category average | 6.4 / 10 (15 categories scored, 1 excluded as unmeasured) | Section 7, scored 2026-12-04; not re-scored for this update |
-| OpenSSF Scorecard | 8.3 (oxml-mcp), 8.2 (the other 6 crates), not published (site) | `https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/<repo>`, runs of 2026-12-05 (VERIFIED). Below 10: Code-Review 0, Contributors 0, Signed-Releases 2 (1 of the last 5 releases carries signed artifacts), CII-Best-Practices 7, Branch-Protection 8 |
-| Open Dependabot alerts | 0 on all 8 | `gh api repos/sebastienrousseau/<repo>/dependabot/alerts?state=open --jq length`, 2026-12-05 (VERIFIED) |
-| Open code-scanning alerts | 0 on all 8 (the six `BranchProtectionID` alerts dismissed by the owner under D29) | `gh api .../code-scanning/alerts?state=open`, 2026-12-05 (VERIFIED) |
-| Open secret-scanning alerts, issues, PRs | 0, 0, 0 on all 8 | `gh api .../secret-scanning/alerts`, `gh issue list`, `gh pr list`, 2026-12-05 (VERIFIED) |
-| Default-branch CI | green on all 8 (latest run of each workflow on `main`) | `gh run list --branch main --limit 8`, 2026-12-05 (VERIFIED) |
-| crates.io downloads, all time | oxml 13,038; xmlschema 6,241; oxml-json 1,093; oxml-mcp 208; oxml-cli 187; oxml-lsp 167; oxml-wasm 155 | `https://crates.io/api/v1/crates/<name>`, 2026-12-05 (VERIFIED) |
-| oxml reverse dependencies | 11, none outside the maintainer's crates (ssg, rss-gen, sitemap-gen, metadata-gen, staticdatagen, wiserone and five family members) | `https://crates.io/api/v1/crates/oxml/reverse_dependencies`, 2026-12-04 (VERIFIED count; ownership as classified in plan v1, READ) |
-| W3C XML conformance (oxml) | 100% of 2,557 decided, 98.9% coverage of 2,585 | `doc/CONFORMANCE.md:24-25`, gated by the required `W3C conformance` job (READ) |
-| W3C XSD conformance (xmlschema) | 96.1% of decided tests in the 39,420-test suite | xmlschema `README.md:165`, gated by the required `W3C XSD conformance` job (READ) |
-| Complexity backlog | oxml 22, xmlschema 40, others 0 to 2 functions over a ceiling | `tail -n +2 complexity-baseline.tsv \| grep -c .`, 2026-12-04 (VERIFIED); 0.0.20 changed no library function |
+| Release | oxml 0.0.21 (security only): crates.io 20:00:55 UTC, GitHub release with checksums, SBOM and provenance 20:01:29 UTC, 2026-12-08; signed tag `v0.0.21` on `1afd3e0` | crates.io and GitHub release metadata, 2026-12-08 (VERIFIED) |
+| Advisory | GHSA-ccjf-58vf-f66c, severity high, CWE-407, CWE-674 and CWE-776; affected `>= 0.0.4, <= 0.0.20`, patched 0.0.21; published 20:01:55 UTC. CVE requested, no ID assigned yet. RUSTSEC: rustsec/advisory-db#3732 open | GitHub advisory page; advisory-db pull request, 2026-12-08 (VERIFIED) |
+| Tag signing key | the workstation ED25519 key `SHA256:6ikFVl77...`, added to `.github/allowed_signers` by oxml PR #119 (merged as `1afd3e0`) | signed tag `v0.0.21` and PR #119, 2026-12-08 (VERIFIED) |
+| Lockstep | broken until the satellites follow: oxml at 0.0.21; oxml-json, oxml-wasm, xmlschema, oxml-cli, oxml-lsp, oxml-mcp and the site at 0.0.20 | plan v5 status, 2026-12-08 (VERIFIED); the satellites' release PRs below are still open |
+| Satellite 0.0.21 release PRs | open: oxml-cli #96, oxml-json #53, oxml-lsp #87, oxml-mcp #130, oxml-wasm #97, xmlschema #102, each with the M11 files. oxml-json, xmlschema and oxml-wasm also carry the 0.0.21 prepare commit; oxml-lsp, oxml-cli and oxml-mcp get it once oxml-json and xmlschema 0.0.21 are on crates.io. oxml-lsp #86 (signing key) merged 2026-12-08 21:34 UTC | GitHub pull requests of each repository, 2026-12-08 (VERIFIED) |
+| oxml hygiene | 0 open Dependabot, code-scanning and secret-scanning alerts, issues and PRs; every workflow on `main` (`1afd3e0`) passed; `cargo audit` and `cargo fmt --check` clean | `gh api`, `gh run list`, 2026-12-08 (VERIFIED) |
+| oxml `feat/v0.0.22` (local) | gate all green; carries WP-SEC1 (iterative), F74, F77, F78, WP-SEC4, WP-SEC5, and oxml's WP-SC2 and WP-G2 files | `bash scripts/gate.sh`; `git log --oneline 1afd3e0..feat/v0.0.22` (seven commits, `864c4d0` to `a5063c4`), 2026-12-08 (VERIFIED) |
+| Tests (oxml) | 682 tests and 35 doctests on `feat/v0.0.22`; 669 and 35 at `923fe01`, 675 at 0.0.21 | gate run, 2026-12-08 (VERIFIED); plan v5 for the earlier figures |
+| Fuzzing (oxml) | 9 targets on `feat/v0.0.22` (new: `dtd_grammar`); two 3-minute runs, 1.04M and 1.67M executions, clean; the parse round trip holds on all 1,938 accepted W3C documents | `ls fuzz/fuzz_targets`; local `cargo fuzz` runs, 2026-12-08 (VERIFIED) |
+| Stream memory (F77) | 200,000 unique names: 84 MB before, 1.1 MB after; name table and entity cache bounded at 4,096 entries | local probe on `feat/v0.0.22`, 2026-12-08 (VERIFIED) |
+| Category average | 5.9 / 10 (15 categories; C10 9 to 4, C11 6 to 4); the five-category audit view gives 5.4 | Section 7, re-scored 2026-12-08 at `923fe01` (plan v5); not re-scored after 0.0.21 |
+| crates.io downloads, oxml | 14,858 all time (13,038 at the v5 audit) | `https://crates.io/api/v1/crates/oxml`, 2026-12-08 (VERIFIED) |
+| Complexity backlog (oxml) | 20 functions over a ceiling on `feat/v0.0.22` (22 at plan v4) | `tail -n +2 complexity-baseline.tsv \| grep -c .`, 2026-12-08 (VERIFIED) |
 
 | Milestone or work item | State | Evidence | What is left |
 | --- | --- | --- | --- |
 | v1 M0 hygiene (WP-H1, WP-H2, WP-H3) | DONE | 0 Dependabot and 0 vulnerability alerts on all 8 (2026-12-05, VERIFIED) | Nothing |
 | v1 M1, M3, M5 | DONE | as in plan v1 (WP-M1, WP-T1, WP-R0) | Nothing |
-| v1 M2 XPath proof | PARTIAL | semantics shipped 0.0.10 (WP-X1); no differential harness (F23) | WP-X2, WP-X3 |
-| v1 M4 streaming core | PARTIAL | `Core` at `stream/machine.rs:107` (WP-S1 DONE); no `futures-io` (F27) | WP-S2, WP-P1, WP-B1 |
-| v1 M6 differentiators | PARTIAL | none in `crates/oxml/src` (READ 2026-12-04); D2 option D defers C14N (WP-C1) | WP-C2 (function registry) |
+| v1 M2 XPath proof | PARTIAL | semantics shipped 0.0.10 (WP-X1); no differential harness (F23) | WP-X2, WP-A2 |
+| v1 M4 streaming core | PARTIAL | `Core` at `stream/machine.rs:107` (WP-S1 DONE); no `futures-io` (F27) | WP-S2, WP-P1, WP-B1, WP-A1 |
+| v1 M6 differentiators | PARTIAL | none in `crates/oxml/src` (READ 2026-12-04); D2 option D defers C14N (WP-C1), D30 open | WP-C2 (function registry) |
 | v1 M7 ergonomics | PARTIAL | no `fn graft` (VERIFIED `grep`, 2026-12-04) | WP-E1, WP-E2 |
-| v1 M8 oxmllib.com | PARTIAL | F41 fixed, `SoftwareSourceCode` JSON-LD live; F42 to F49 partly open (section 6) | WP-W0 to WP-W4 |
-| v1 M9 layout, packaging, governance | OPEN | split into WP-D2, WP-G2, WP-G3, WP-SC2, WP-SC4, WP-I1, WP-I2, WP-K1 | All |
-| M10 / WP-F1 ClusterFuzzLite and seed replay | DONE | in all 7 crates, released in 0.0.20 (2026-12-05, VERIFIED) | Nothing |
-| M10 / WP-R2 release fixes | DONE | oxml `b9e5e7e`, oxml-json `30c6bdc`, released in 0.0.20 | Nothing |
-| M10 / WP-W5 site engine URLs and masthead | DONE | oxmllib.github.io PR #5 (`9db5d7a`), tag `v0.0.20`; the live playground loads `oxml_wasm_bg.wasm?v=0.0.20` and the masthead holds four page links (2026-12-05, VERIFIED) | Nothing |
-| M10 / WP-P2 one plan for the family | DONE | this file on `main`; superseded banner on `doc/ROADMAP.md` in all 7 crates | Delete the banners' files after 2027-03-04 |
-| M10 / WP-SC1 unused registry token | PARTIAL | `CARGO_REGISTRY_TOKEN` deleted from all 7 crate repositories; `gh secret list` shows only `SCORECARD_TOKEN` (2026-12-05, VERIFIED) | Owner revokes the token on crates.io; F68 changelog wording |
-| M10 / WP-SC5 Scorecard reads branch protection | DONE | Branch-Protection 8 on all 7 crates, Scorecard runs of 2026-12-05 (VERIFIED) | Nothing |
-| M11 to M17 | OPEN | Section 10 | All |
+| v1 M8 oxmllib.com | PARTIAL | F41 fixed, `SoftwareSourceCode` JSON-LD live; F42 to F49 partly open (section 6) | WP-W0 to WP-W4, WP-W7 |
+| v1 M9 layout, packaging, governance | PARTIAL | split into WP-D2, WP-G2, WP-G3, WP-SC2, WP-SC4, WP-I1, WP-I2, WP-K1; WP-SC2 and WP-G2 done for oxml on `feat/v0.0.22` | All but oxml's WP-SC2 and WP-G2 |
+| M10 (WP-F1, WP-R2, WP-W5, WP-P2, WP-SC5) | DONE | released in 0.0.20 on all 8 members, 2026-12-05 (VERIFIED) | Delete the superseded `doc/ROADMAP.md` files after 2027-03-04 |
+| M10 / WP-SC1 unused registry token | PARTIAL | `CARGO_REGISTRY_TOKEN` deleted from all 7 crate repositories (2026-12-05, VERIFIED) | Owner revokes the token on crates.io; F68 changelog wording |
+| Security release / WP-SEC1 bound DTD entity validation | DONE | bounded in 0.0.21 (`9371835`); iterative on `feat/v0.0.22` (`864c4d0`) | Ship in 0.0.22 |
+| Security release / WP-SEC2 quadratic and unbounded paths | DONE | F71 (`4316073`) and F76 (`1059c92`) in 0.0.21; F77 (`b9c7865`) and F78 (`4c3788b`) on `feat/v0.0.22` | Ship in 0.0.22 |
+| Security release / WP-SEC3 iterative serialiser | DONE | F73 in 0.0.21 (`9ebbb8a`); F74 on `feat/v0.0.22` (`ff44621`) | Ship in 0.0.22 |
+| Security release / WP-SEC4 bounded XPath by default | DONE (breaking) | `feat/v0.0.22` (`51d7401`) | Ship in 0.0.22 |
+| Security release / WP-SEC5 fuzzing that finds this class | DONE | `dtd_grammar` target and parse round trip on `feat/v0.0.22` (`1025819`) | Ship in 0.0.22 |
+| Security release / WP-SEC6 disclosure, then proofs | PARTIAL | GHSA-ccjf-58vf-f66c published; CVE requested; rustsec/advisory-db#3732 open | CVE ID, RUSTSEC merge, Kani proofs (M15), `SECURITY.md` support period |
+| M11 (0.0.21 satellites, 0.0.22 oxml and site) | PARTIAL | oxml's WP-SC2 and WP-G2 on `feat/v0.0.22` (`a5063c4`); six satellite release PRs open with the M11 files | Merge the six satellite PRs; the family 0.0.22 |
+| M12 to M17 | OPEN | Section 10 | All |
 
-**Next:** 0.0.21 (M11). First task: open `feat/v0.0.21` in all 8
-members and start WP-SC2 (the supply-chain files the L3 declaration
-needs), carrying this plan on oxml's branch.
+**Next:** merge the satellite 0.0.21 release PRs in order (oxml-json,
+xmlschema, oxml-wasm, then oxml-lsp, oxml-cli, oxml-mcp), then release
+the family at 0.0.22, then start WP-PERF1.
 
 ### Earlier status
 
+- 2026-12-08 (before the release): plan v5 audit at `923fe01` (the 0.0.21 branch merged, not released): 22 new findings, F69 to F90, two of them CRITICAL denials of service (F69, F70) reproduced on default `Limits`; C10 re-scored 9 to 4 and C11 6 to 4; fixes prepared in a private advisory fork.
+- 2026-12-05 (after the 0.0.20 release): plan v4; 0.0.20 (M10) released on all 8 members with signed tags; zero open alerts, issues and PRs and green CI on every `main`; Scorecard 8.2 to 8.3; WP-SC1 left only the owner's token revocation.
 - 2026-12-05 (morning): plan v3, owner's decisions recorded; 0.0.20 release PRs for oxml and oxml-json merged, satellites pending.
 - 2026-12-04: plan v2 at oxml `550e7c9`, v0.0.19: 6.4 / 10 over 15 categories; 0.0.20 fuzzing work on local branches; decisions D2 to D7 and D16 to D22 open.
 - 2026-11-29: plan v1 (claude.ai artifact) at oxml `1f850d9`, v0.0.13: 6.1 / 10 over 13 categories; Security workflow red since 2026-11-12 on RUSTSEC-2026-0486, oxml-mcp advisories, family out of lockstep (0.0.13 to 0.0.16).
@@ -126,7 +133,14 @@ merge numbered them D1 to D15, and section 15 records the mapping.
 
 ### Open
 
-None. Every decision of plan v2 was made on 2026-12-05.
+| ID | Decision | Options | Recommendation | Blocks |
+| --- | --- | --- | --- | --- |
+| D30 | C14N, raised by plan v5 (2026-12-08): xmloxide and xml-sec ship it, and e-invoicing (Peppol, XAdES) and ISO 20022 signing need exclusive C14N | A: keep C14N deferred (D2, D22). B: build C14N 1.0 and exclusive C14N in `oxml` under D3 option A | B, after WP-A1. D2 (no paid tier) is unaffected | WP-C1 |
+
+Plan v5 also left open which XPath entry points become bounded by
+default (WP-SEC4). `feat/v0.0.22` settles it: the fallible entry
+points are bounded by default, with `EvalContext::unbounded`,
+`xpath_one_with` and `xpath_all_with` as the opt-outs (WP-SEC4).
 
 ### Made
 
@@ -169,27 +183,34 @@ None. Every decision of plan v2 was made on 2026-12-05.
   no network or file access in the parser, and `no_std` support, shipped
   with a CLI, an LSP server, an MCP server, WebAssembly bindings and a
   website as one versioned family.
-- **Where it stands:** 6.4 against a target of 10, held back most by
-  packaging and distribution (C5, 3) and by build and install UX and
-  community files (C3 and C8, 5 each), with site performance (P7, 5)
-  the lowest site category.
-- **What changes:** pre-built binaries with generated manpages and
-  completions for oxml-cli (WP-I1, WP-I2), packaging channels (WP-K1),
-  the community and supply-chain files the L3 declaration needs (WP-G2,
-  WP-SC2, WP-SC3), and the site's remaining credibility fixes (WP-W0).
-- **Why now:** the family is at zero open alerts, issues and PRs, so
-  the next releases can go to category gaps instead of hygiene; the
+- **Where it stands:** 5.9 against a target of 10 (6.4 before the plan
+  v5 audit), held back most by packaging and distribution (C5, 3),
+  security hardening and performance (C10 and C11, 4 each), and build
+  and install UX and community files (C3 and C8, 5 each). oxml 0.0.21
+  fixed the two CRITICAL denials of service (F69, F70).
+- **What changes:** every recursive and expanding path charged to
+  `Limits` and bounded by default (WP-SEC1 to WP-SEC6), one input-frame
+  tokeniser for tree and stream (WP-A1), an error model before 0.1
+  (WP-A2), a single-pass scalar fast path (WP-PERF1), pre-built binaries
+  with generated manpages and completions for oxml-cli (WP-I1, WP-I2),
+  packaging channels (WP-K1), the community and supply-chain files the
+  L3 declaration needs (WP-G2, WP-SC2, WP-SC3), and the site's remaining
+  credibility fixes and its move to Cloudflare Workers (WP-W0, WP-W7).
+- **Why now:** the 2026 advisory pattern in XML parsers is unbounded
+  recursion and quadratic paths, and oxml had both (F69 to F71); the EU
+  Cyber Resilience Act applies in full from 2027-12-11; the
   `SCORECARD_TOKEN` expires 2027-03-03.
-- **Cost:** eight milestones over 0.0.20 to 0.0.27 (INFERRED: one
-  milestone per release, effort per work package in section 10).
+- **Cost:** eight milestones over 0.0.20 to 0.0.28, plus the oxml 0.0.21
+  security release (INFERRED: one milestone per release, effort per work
+  package in section 10).
 
 ## 4. Commercial lens
 
 | Pillar | Answer |
 | --- | --- |
 | What | XML parsing, XPath 1.0 and XSD validation in safe Rust, with XXE impossible by construction (no file or socket code in the parser, `doc/ROADMAP.md` scorecard, READ), and the same engine reachable from a shell, an editor, a browser and an LLM agent. There is no paid tier (D2 option D, 2026-12-05). |
-| Why us | The W3C XML and XSD conformance ratchets gated in CI, eight fuzz targets required on every oxml pull request, and the maintainer's ISO 20022 work in the pain001 family (AGENTS.md section 3, READ), a natural first consumer. |
-| Why now | MCP's 2026-07-28 specification is new and oxml-mcp is gated against it by passmcp (D24); oxml-mcp holds a Glama listing graded A on 2026-12-03 (CLAIMED, owner's notes). Plan v1 cited libxml2 losing its maintainer in 2025, quick-xml RUSTSEC-2026-0194 and -0195 (July 2026), ISO 20022 on Swift since November 2025 and the German e-invoicing mandate of January 2027 (CLAIMED, not re-checked). |
+| Why us | The W3C XML and XSD conformance ratchets gated in CI, eight fuzz targets required on every oxml pull request (a ninth, `dtd_grammar`, on `feat/v0.0.22`), and the maintainer's ISO 20022 work in the pain001 family (AGENTS.md section 3, READ), a natural first consumer. The asymmetric claim plan v5 aims at: a proved resource-bound contract (`no_std`, `forbid(unsafe_code)`, one `Limits` type charged by every recursion, expansion and allocation path), which no rival makes. |
+| Why now | MCP's 2026-07-28 specification is new and oxml-mcp is gated against it by passmcp (D24); oxml-mcp holds a Glama listing graded A on 2026-12-03 (CLAIMED, owner's notes). Plan v5 (2026-12-08): the EU Cyber Resilience Act's reporting duties apply since 2026-09-11 and in full from 2027-12-11; 2026 advisories in quick-xml (RUSTSEC-2026-0194, -0195), xmloxide (RUSTSEC-2026-0599) and libxml2 were unbounded recursion and quadratic paths; e-invoicing: Belgian B2B Peppol from 2026-01-01, French large and mid-size from 2026-09-01 and SMEs from 2027-09-01, German issuing from 2027-01-01; ISO 20022 CBPR+ coexistence ended 2025-11-22; libxml2's maintainer stepped down in 2025-09 and two new maintainers were named 2025-12-09. |
 | Why this investment | Adoption and trust, not revenue (D2 option D). Work earns its place by making an existing claim checkable or by making the tools installable without a Rust toolchain; C14N and signatures wait for a user who asks. |
 | Expected returns | None monetary (D2 option D). The measure is adoption: crates.io downloads and reverse dependencies outside the maintainer's own crates (0 on 2026-12-04, section 1). |
 
@@ -215,6 +236,13 @@ already ship.
 - **Run:** read-only `gh api` GETs, the Scorecard and crates.io public
   APIs, `curl` against oxmllib.com, and `git log`, `git status`,
   `git grep`, `git tag -v` in each local clone.
+- **Plan v5 audit (2026-12-08):** `main` at `923fe01` (the 0.0.21
+  branch merged, not yet released) against the 2027 bar, in four
+  read-only audit and research passes, with every CRITICAL item
+  reproduced by hand on default `Limits`; crates.io figures for the
+  alternatives fetched 2026-12-08; research citations checked (section
+  15). Findings marked VERIFIED from that audit were reproduced by an
+  audit probe.
 
 | Command | Result | Date |
 | --- | --- | --- |
@@ -232,6 +260,11 @@ already ship.
 | `curl -H 'Accept-Encoding: gzip' https://oxmllib.com/` and its CSS and JS | 19,748 bytes compressed in all (HTML 6,536; JS 3,240) | 2026-12-04 |
 | `git grep -i -E 'rigorous\|battle-tested\|2\.5x\|std::error\.Error' feat/v0.0.20 -- content` (site) | `conformance.md:70`, `schema.md:70` only | 2026-12-04 |
 | `grep -n "Io(" crates/oxml/src/error.rs`; `grep -rn "fn graft\|fn code("` | `Io(alloc::string::String)` at line 102; no `graft`, no `code()` | 2026-12-04 |
+| Hygiene on oxml `main` (`923fe01`): alerts, issues, PRs, workflows, `cargo audit`, `cargo fmt --check` | 0 alerts, 0 issues and PRs, every workflow green, both tools clean | 2026-12-08 |
+| F69 probe: ATTLIST-default doubling chain at 16, 18, 20 and 22 levels (`923fe01`) | 3, 14, 59 and 243 ms | 2026-12-08 |
+| F70 probe: linear chain of 80,000 entities, 2.1 MB (`923fe01`) | `fatal runtime error: stack overflow, aborting` | 2026-12-08 |
+| `wc -l` on `crates/oxml/src` | `parser.rs` 3,004, `dtd.rs` 1,959, `tree.rs` 1,219 and eight more files over 500 lines | 2026-12-08 |
+| `bash scripts/gate.sh` on `feat/v0.0.22` | all green; 682 tests and 35 doctests | 2026-12-08 |
 
 - **Not done:** no build, test, coverage, fuzz, benchmark, complexity or
   Lighthouse run (the machine has 8 GB and little free memory); test
@@ -247,9 +280,10 @@ already ship.
 ## 6. Findings
 
 F1 to F52 keep plan v1's numbering, so its history stays traceable;
-findings first raised in this version start at F53. Plan v1's own
-"Fixed by" for a closed finding is kept; open ones point to the work
-package that now owns them.
+findings first raised in plan v2 start at F53, and those of the plan v5
+audit (2026-12-08, at `923fe01`, default `Limits` unless stated) at
+F69. Plan v1's own "Fixed by" for a closed finding is kept; open ones
+point to the work package that now owns them.
 
 ### Closed since plan v1 or before it
 
@@ -269,6 +303,11 @@ package that now owns them.
 | F38 | MEDIUM | C7 | Scorecard Vulnerabilities alerts in oxml and oxml-mcp | 0 such alerts, 2026-12-04 | VERIFIED | WP-H1, WP-H2 (DONE) |
 | F41 | HIGH | P5 | `std::error.Error` in `content/migrate-lxml.md` | `git grep` finds none on site `feat/v0.0.20` | VERIFIED | WP-W0 (DONE for this item) |
 | F52 | LOW | C2 | Premise errors in the ergonomics draft (axes, functions, entity protection existed) | plan v1 M7 table | READ | WRONG-PREMISE, no work |
+| F69 | CRITICAL | C10 | Entity references in an ATTLIST default were followed by `check_att_value` with no memo and no budget: a doubling chain cost 4x per two levels (653 bytes at 22 levels took 243 ms; 40 levels would take hours, extrapolated); affected `parse` and the stream, oxml 0.0.4 to 0.0.20 | `dtd.rs:1621-1692`, called at `:1216`; probe at 16, 18, 20, 22 levels: 3, 14, 59, 243 ms (`923fe01`) | VERIFIED | WP-SEC1 (DONE in 0.0.21, `9371835`; GHSA-ccjf-58vf-f66c) |
+| F70 | CRITICAL | C10 | The same recursion had no depth bound: a linear chain of 80,000 entities (2.1 MB, under the 16 MB `max_dtd_bytes` default) aborted the process with a stack overflow; Tokio's 2 MB worker stacks lower the threshold; `visiting.contains` was O(n^2) | `dtd.rs:1686`; `fatal runtime error: stack overflow, aborting` (`923fe01`) | VERIFIED | WP-SEC1 (DONE in 0.0.21, `9371835`; GHSA-ccjf-58vf-f66c) |
+| F71 | HIGH | C10 | `next_reference` ran `find("<![CDATA[")` over the rest of the text for every `&`, so `expand_text` was quadratic: 400 KB took 16.2 s | `parser.rs:594-613`, `:2548`; after the fix, 8 references to a 400 KB entity: 12.9 s before, 43 ms after | VERIFIED | WP-SEC2 (DONE in 0.0.21, `4316073`; GHSA-ccjf-58vf-f66c) |
+| F73 | HIGH | C10 | The serialiser recursed per level and the mutation API has no depth cap: a 200,000-deep tree built with `append_element` overflowed the stack in `to_xml()` | `serialise.rs:265-399`, `tree/mutate.rs:143`; after the fix the same chain serialises in 0.4 s, output byte-for-byte unchanged | VERIFIED | WP-SEC3 (DONE in 0.0.21, `9ebbb8a`; GHSA-ccjf-58vf-f66c) |
+| F76 | MEDIUM | C10 | The streaming duplicate-attribute check was O(n^2), the RUSTSEC-2026-0194 shape the tree parser already fixed (4,000 attributes: stream 433 ms, tree 47 ms) | `stream/scan.rs:587-596`; after the fix, 4,000 attributes: 451 ms before, 71 ms after | VERIFIED | WP-SEC2 (DONE in 0.0.21, `1059c92`) |
 
 ### Open
 
@@ -276,20 +315,20 @@ package that now owns them.
 | --- | --- | --- | --- | --- | --- | --- |
 | F23 | MEDIUM | C9 | No differential XPath harness against libxml2 or sxd-xpath; the v1 M2 gate was never built | `grep -ri differential` in oxml finds none, 2026-12-04 | VERIFIED | WP-X2 |
 | F24 | MEDIUM | C9 | XPath fuzzing draws expressions from a fixed list | `fuzz/fuzz_targets/xpath_eval.rs:26` `const EXPRS` | READ (was CLAIMED in v1) | WP-X2 |
-| F25 | MEDIUM | C6 | `ErrorKind::Io(String)` drops the source chain; no stable error codes for CLI and LSP | `crates/oxml/src/error.rs:102`; no `fn code(` | READ | WP-X3 |
+| F25 | MEDIUM | C6 | `ErrorKind::Io(String)` drops the source chain; no stable error codes for CLI and LSP | `crates/oxml/src/error.rs:102`; no `fn code(` | READ | WP-A2 (absorbs WP-X3) |
 | F26 | MEDIUM | C11 | `tracing` is 8 spans with few fields; no overhead benchmark | span count 3 + 2 + 1 + 1 + 1 across `xpath/mod.rs`, `stream/reader.rs`, `stream/async_reader.rs`, `serialise.rs`, `parser.rs` | READ (count), CLAIMED (rest) | WP-S2 |
 | F27 | LOW | C9 | No `futures-io` adapter for the sans-I/O `Core` | `crates/oxml/Cargo.toml:35-47` features: std, libm, xpath, async, tracing | READ | WP-S2 |
-| F28 | MEDIUM | C9 | ATTLIST defaults are parsed and discarded (XML 1.0 section 5.1) | `crates/oxml/src/dtd.rs:192` "used for nothing yet"; `:1076` `let _ = self.parse_default_decl(dtd)?` | READ (was CLAIMED in v1) | WP-P1 |
+| F28 | MEDIUM | C9 | ATTLIST defaults are parsed and discarded (XML 1.0 section 5.1) | `crates/oxml/src/dtd.rs:192` "used for nothing yet"; `:1076` `let _ = self.parse_default_decl(dtd)?` | READ (was CLAIMED in v1) | WP-P1, on WP-A1's input frames |
 | F29 | MEDIUM | C11 | `ExternalSource::fetch` is called per reference with no per-parse cache | call sites `parser.rs:859`, `parser.rs:2417`, `dtd.rs:1361`; no cache in `external.rs` | READ (call sites), INFERRED (no cache elsewhere) | WP-P1 |
-| F30 | MEDIUM | C9 | Error offsets on CRLF and decoded input refer to normalised text | audit `parser.rs:190-203` (2026-10-06) | CLAIMED | WP-P1 |
-| F31 | LOW | C11 | `Document::xpath_one` recompiles on every call; `translate()` is no longer O(len x from) (`BTreeMap`, `xpath/functions.rs:381`) | `xpath/typed.rs:187`, no cache | READ | WP-X3 |
+| F30 | MEDIUM | C9 | Error offsets on CRLF and decoded input refer to normalised text | audit `parser.rs:190-203` (2026-10-06); reproduced as F81 (2026-12-08) | VERIFIED (was CLAIMED) | WP-A2 |
+| F31 | LOW | C11 | `Document::xpath_one` recompiles on every call; `translate()` is no longer O(len x from) (`BTreeMap`, `xpath/functions.rs:381`) | `xpath/typed.rs:187`, no cache | READ | WP-A2 (absorbs WP-X3) |
 | F32 | MEDIUM | C11 | Ratios measured, no absolute MB/s ever recorded | `doc/BENCHMARKS.md:6,25` | READ | WP-B1 |
 | F33 | LOW | C2 | `doc/HANDOVER.md` describes the 2026-08-23 branches; `doc/ROADMAP.md` now carries the superseded banner | `doc/HANDOVER.md:3` | READ | WP-D2 |
 | F34 | LOW | C6 | Two near-duplicate test files, `attribute_normalisation.rs` and `attribute_normalization.rs` | `crates/oxml/tests/` | VERIFIED | WP-D2 |
 | F35 | MEDIUM | C3 | oxml-cli has no `GNUmakefile` install contract, no generated manpage or completions, and no staged-install smoke test (narrowed in v2; binaries and packaging moved to F61 and F62) | file listing; `Cargo.toml` has no generator | VERIFIED | WP-I1 |
-| F36 | MEDIUM | C8 | `AGENTS.md` exists only in oxml-mcp (oxml declares L3 and `core` in `.compliance.yml`); `SUPPORT.md`, root `DEVELOPMENT.md`, `.editorconfig`, a pre-commit config and `.devcontainer/` are absent in all 8; `CITATION.cff` only in oxml | file listing, 2026-12-04 | VERIFIED | WP-G2 |
-| F37 | LOW | C7 | No `KEYS.asc` (keys only in `.github/allowed_signers`), no REUSE metadata or lint; Scorecard License 9 in six crates where oxml-mcp's `LICENSES/` scores 10 | file listing; Scorecard API 2026-12-03 | VERIFIED | WP-SC2 |
-| F39 | MEDIUM | C6 | Committed complexity baselines: xmlschema 40, oxml 22, oxml-json 2, oxml-cli, oxml-lsp and oxml-mcp 1 each, oxml-wasm 0 | `tail -n +2 complexity-baseline.tsv \| grep -c .` | VERIFIED | WP-Q1 |
+| F36 | MEDIUM | C8 | `AGENTS.md` exists only in oxml-mcp (oxml declares L3 and `core` in `.compliance.yml`); `SUPPORT.md`, root `DEVELOPMENT.md`, `.editorconfig`, a pre-commit config and `.devcontainer/` are absent in all 8; `CITATION.cff` only in oxml | file listing, 2026-12-04; oxml's files on `feat/v0.0.22` (`a5063c4`), the satellites' in their 0.0.21 release PRs (2026-12-08) | VERIFIED | WP-G2 (PARTIAL) |
+| F37 | LOW | C7 | No `KEYS.asc` (keys only in `.github/allowed_signers`), no REUSE metadata or lint; Scorecard License 9 in six crates where oxml-mcp's `LICENSES/` scores 10 | file listing; Scorecard API 2026-12-03; oxml's files on `feat/v0.0.22` (`a5063c4`), the satellites' in their 0.0.21 release PRs (2026-12-08) | VERIFIED | WP-SC2 (PARTIAL) |
+| F39 | MEDIUM | C6 | Committed complexity baselines: xmlschema 40, oxml 20 (22 at plan v4), oxml-json 2, oxml-cli, oxml-lsp and oxml-mcp 1 each, oxml-wasm 0 | `tail -n +2 complexity-baseline.tsv \| grep -c .` (oxml on `feat/v0.0.22`, 2026-12-08) | VERIFIED | WP-Q1 |
 | F40 | MEDIUM | C2 | Docs root is `doc/` in all 8 members; REPO-STANDARD requires `docs/` | file listing | VERIFIED | WP-D2 |
 | F42 | MEDIUM | P5 | "Rigorously" and "Rigorous" remain (`content/conformance.md:70`, `content/schema.md:70`); "Battle-tested" is gone | `git grep` on site `feat/v0.0.20` | VERIFIED | WP-W0 |
 | F43 | MEDIUM | P5 | The homepage proof strip keeps "O(1)" without the shapes it holds for (`content/index.md:166`, also `:95`, `:115`); "2.5x" is gone | `grep -n 'O(1)' content/index.md` | VERIFIED | WP-W0 |
@@ -317,11 +356,30 @@ package that now owns them.
 | F66 | LOW | C8 | The site has no `CONTRIBUTING.md` and no `docs/WEBSITE-RUNBOOK.md`; `http://www` reaches the apex in two hops where WEBSITE-STANDARD wants one | file listing; `curl -sI --max-redirs 0` | VERIFIED | WP-W6 |
 | F67 | MEDIUM | C10 | ClusterFuzzLite (AGENTS.md 6.1) runs on no member's `main` yet | `.clusterfuzzlite/` committed only on unpushed local branches | VERIFIED | WP-F1 |
 | F68 | LOW | C2 | The 0.0.10 CHANGELOG ("replaces the stored registry token") reads as done while F53 holds | `CHANGELOG.md:383` | READ | WP-SC1 |
+| F72 | HIGH | C9 | Entity replacement text is validated as markup, then inserted as characters: `<!ENTITY e "<b>x</b>">` gives a text node, not an element; `doc/CONFORMANCE.md:73` and `doc/ROADMAP.md:69` say it is "included as markup" | `parser.rs:1508-1512`, `:2530-2613` | VERIFIED | WP-A1 |
+| F74 | MEDIUM | C10 | `try_to_xml` returns `Ok` for a tree deeper than `MAX_DEPTH` (256) that cannot be parsed back; the round-trip promise at `serialise.rs:53-56` fails | audit probe (`923fe01`); fixed on `feat/v0.0.22` (`ff44621`): `try_to_xml` refuses trees deeper than `max_depth` | VERIFIED | WP-SEC3 (DONE on `feat/v0.0.22`, ships in 0.0.22) |
+| F75 | HIGH | C10 | `evaluate`, `xpath_one`, `xpath_all` and `EvalContext::new()` carry no evaluation budget: `count(//a[//a[//a]])` on 400 elements takes 2.49 s; documented as residual risk, but it is the default path | `xpath/mod.rs:226-257`, `context.rs:58-73`; fixed on `feat/v0.0.22` (`51d7401`) for the fallible entry points | VERIFIED | WP-SEC4 (DONE on `feat/v0.0.22`, ships in 0.0.22) |
+| F77 | MEDIUM | C10 | The streaming reader's name table and `entity_cache` only grow, so an endless stream of unique names breaks the bounded-memory claim | `scan.rs:28-34,83-104`, `parser.rs:289`; fixed on `feat/v0.0.22` (`b9c7865`): both bounded at 4,096 entries, 200,000 unique names 84 MB before, 1.1 MB after | READ (finding), VERIFIED (fix) | WP-SEC2 (DONE on `feat/v0.0.22`, ships in 0.0.22) |
+| F78 | MEDIUM | C9 | The expansion budget is charged once per nesting level plus the validation sub-parse, so correct documents fail early; limit errors inside PE-built declarations are swallowed | `parser.rs:2393,2602-2609`, `dtd.rs:818`; fixed on `feat/v0.0.22` (`4c3788b`) | VERIFIED | WP-SEC2 (DONE on `feat/v0.0.22`, ships in 0.0.22) |
+| F79 | MEDIUM | C6 | No fuzz target or property asserts that parse, then `to_xml`, then parse is a fixed point for accepted input; no fuzz target aims at DTD-heavy input or checks time per byte | `fuzz/fuzz_targets/parse.rs:23-40`, `tests/properties.rs`; fixed on `feat/v0.0.22` (`1025819`): `dtd_grammar` target and the round trip in `parse` | READ | WP-SEC5 (DONE on `feat/v0.0.22`, ships in 0.0.22) |
+| F80 | MEDIUM | C11 | The tree parser makes 4 to 5 full passes (version, `<` count, line endings char by char, Char check, standalone) and always copies (`into_owned`); `Reader::new` copies too; the stream clones two strings per element and attribute | `parser.rs:384-428,654-711`, `reader.rs:135`, `scan.rs:549-558` | READ | WP-PERF1 |
+| F81 | MEDIUM | C9 | Error offsets refer to the line-ending-normalised (and decoded) text: `<r>\r\n\r\n\r\n<a></b></r>` reports 9 where the input byte is 12; confirms F30 | `parser.rs:384-395`, `error.rs:20` | VERIFIED | WP-A2 |
+| F82 | MEDIUM | C6 | `Error` has public fields and is not `#[non_exhaustive]`; neither are `Encoding`, `EvalError`, `NodeError`, `NodeKind`, `QueryError`, `Value` or the public XPath AST; `XPathError` is an offset plus free text | `error.rs:17`, `encoding.rs:32`, `xpath/context.rs:117`, `xpath/parser.rs:32`; `QueryError` is `#[non_exhaustive]` on `feat/v0.0.22` (`51d7401`) | READ | WP-A2 |
+| F83 | MEDIUM | C6 | `Unterminated(&'static str)` and `MalformedDtd(&'static str)` are free text, and `error_kind` classifies limit hits by comparing strings; `ExternalSource::fetch` returns `Option<&str>`: no error, no owned or lazy content, no base URI, and no `Sync` bound where the readers require one | `error.rs:63,108`, `dtd.rs:254-264`, `external.rs:39-45` | READ | WP-A2 |
+| F84 | MEDIUM | C9 | Document order differs before and after mutation: `(/r/@a \| /r/namespace::p)[1]` returns the attribute on a fresh parse and the namespace node after any `set_attribute`; XPath 1.0 section 5 puts namespace nodes first | `tree.rs:1066-1070`, `parser.rs:1220-1227` | VERIFIED | WP-A3 |
+| F85 | LOW | C11 | On a dirty document every evaluation re-walks the whole tree; `Seen` allocates an arena-sized `Vec<bool>` per step | `xpath/eval.rs:467-506` | READ | WP-A3 |
+| F86 | LOW | C9 | Slot generations wrap at `u32` (stale `NodeId` aliasing after 2^31 reuses of one slot, not reproduced); `compact()` never shrinks `nodes` or `spans`; `element_by_id` can return a dead id | `tree.rs:659,842-844,1109`, `tree/compact.rs:21-36` | READ | WP-A3 |
+| F87 | MEDIUM | C9 | Three grammars must agree: the tokeniser, `scan.rs` (mirrors the tree driver "arm for arm", with `collapse`, end tags and the Char check copied) and `probe.rs`; only `stream_chunked` fuzzing guards the agreement | `scan.rs:465-499,618-631`, `probe.rs` | READ | WP-A1 |
+| F88 | LOW | C6 | Files over 500 lines: `parser.rs` 3,004, `dtd.rs` 1,959, `tree.rs` 1,219, `scan.rs` 670, `xpath/eval.rs` 655, `machine.rs` 657, `encoding.rs` 602 and four more; `check-complexity.py` has no per-file ceiling | `wc -l`; `scripts/check-complexity.py:35` | VERIFIED | WP-Q1 (file ceiling) |
+| F89 | LOW | C6 | No cargo-mutants, no Kani, no `wasm32` build in the core's CI; Miri runs `--lib` only, which adds little under `forbid(unsafe_code)`; a stale `ci.yml:228-235` comment says there is no x86_64 bench baseline, but one exists | `.github/workflows/*`, `benches/comparison.rs:120` | READ | WP-SEC5, WP-SEC6; cargo-mutants and the `wasm32` check are M15 verification items |
+| F90 | MEDIUM | C8 | oxmllib.com deploys through GitHub Pages; the owner's standard requires Cloudflare Workers static assets with a workers.dev preview; docs.oxmllib.com (new in 0.0.21) is in no finding or P-category | site `.github/workflows/pages.yml`; oxml `.github/workflows/docs.yml` | READ | WP-W7 |
+| F91 | LOW | C8 | GitHub Discussions are disabled on oxml, but the issue chooser linked them; the link now points at `SUPPORT.md` (the owner may enable Discussions instead) | `.github/ISSUE_TEMPLATE/config.yml` on `feat/v0.0.22` | VERIFIED | WP-G2 (DONE for oxml on `feat/v0.0.22`) |
 
 ## 7. Scorecard and the 10/10 bar
 
-Scored 2026-12-04 for the family as a whole: a category scores what its
-weakest member earns, since the members ship as one version. Plan v1's
+Scored 2026-12-04 for the family as a whole, with C10 and C11 re-scored
+on 2026-12-08 by the plan v5 audit at `923fe01` (before oxml 0.0.21; not
+re-scored since): a category scores what its weakest member earns, since the members ship as one version. Plan v1's
 product categories map as follows: P1 Correctness is C9, P2 Performance
 is C11, P3 Security (library) is C10; P4 to P8 (the site) keep their v1
 IDs.
@@ -337,8 +395,8 @@ IDs.
 | C7 | Supply chain and security | 7 | `cargo audit` and `cargo deny` required, actions pinned by SHA, private reporting, Scorecard 8.2 to 8.3, Silver badge in six crates; loses for F37, F53, F55, F57, F58, F65; capped below 10 by D26 | `cargo audit`, `cargo deny`, `Scorecard analysis` |
 | C8 | Community and governance | 5 | Code of conduct, contributing guide, governance, DCO enforced, issue and PR templates in all 7 crates; F36, F50, F66 | `DCO sign-off` |
 | C9 | Correctness and conformance (v1 P1) | 8 | 100% of 2,557 decided W3C XML tests; 96.1% of decided XSD tests; both ratcheted; capped at 8 without the differential harness (F23); F24, F27, F28, F30, F51, F63, F64 | `W3C conformance`, `W3C XSD conformance` |
-| C10 | Security hardening (v1 P3) | 9 | `#![forbid(unsafe_code)]` CI-checked, `Limits` with three profiles, XPath compile and evaluation budgets, no I/O in the parser, eight fuzz targets in oxml and one or two per satellite, Security workflows green again, `doc/ASSURANCE-CASE.md` and `doc/SECURITY-MODEL.md`; F67 | `Forbid unsafe`, `Fuzz (*)`, `Miri`, `cargo audit` |
-| C11 | Performance (v1 P2) | 6 | 0.50 allocations per node held by a test (`tests/allocations.rs`), paired ratios against quick-xml and roxmltree; no absolute figure (F32); F26, F29, F31 | `Benchmarks compile and run` |
+| C10 | Security hardening (v1 P3) | 4 | `#![forbid(unsafe_code)]` CI-checked, `Limits` with three profiles, no I/O in the parser, eight fuzz targets in oxml and one or two per satellite, `doc/ASSURANCE-CASE.md` and `doc/SECURITY-MODEL.md`; but two CRITICAL denials of service in a published release (F69, F70), unbounded XPath by default (F75) and a serialiser stack overflow (F73); fuzzers are byte-level and never reached F69 to F71; F67 | `Forbid unsafe`, `Fuzz (*)`, `Miri`, `cargo audit` |
+| C11 | Performance (v1 P2) | 4 | 0.50 allocations per node held by a test (`tests/allocations.rs`), paired ratios against quick-xml and roxmltree: events at 0.089x quick-xml, tree at 0.319x roxmltree; 4 to 5 pre-passes and a full copy before parsing (F80); quadratic paths (F71, F76, F77); no absolute figure (F32); F26, F29, F31 | `Benchmarks compile and run` |
 | P4 | SEO and AI search | 7 | hreflang en, fr and x-default, sitemap, `SoftwareSourceCode` and `SoftwareApplication` JSON-LD, `/llms.txt` and `/llms-full.txt` live (VERIFIED 2026-12-04); loses for F45, F46, F49; no CI gate | none |
 | P5 | Site accuracy | 6 | v1's Phase 0 further along: F41 fixed, "Battle-tested" and "2.5x" gone; F42, F43, F44, F48 remain | `make check` (partial) |
 | P6 | Site accessibility | 6 | `ssg`'s scan reports 0 issues over 38 pages against WCAG 2.2 (local build, 2026-12-03); `/accessibility/` statement live; no axe or manual pass, not a CI gate (F47) | none |
@@ -346,7 +404,22 @@ IDs.
 | P8 | Conversion | excluded | not measured: no analytics source exists (D6) | none |
 
 Average of the 15 scored categories: (8 + 7 + 5 + 6 + 3 + 8 + 7 + 5 +
-8 + 9 + 6 + 7 + 6 + 6 + 5) / 15 = 96 / 15 = 6.4.
+8 + 4 + 4 + 7 + 6 + 6 + 5) / 15 = 89 / 15 = 5.9 (6.4 before the plan v5
+re-score of C10 and C11).
+
+The plan v5 audit also scored five broader categories, mapped onto this
+rubric; a score resting on a claim the code does not hold is capped at
+the evidence.
+
+| Category (v5 view) | Score | Primary bottleneck | Key 10/10 unlock |
+| --- | --- | --- | --- |
+| Architecture and feature completeness (C9 in part) | 6 | Entity text inserted as characters, not markup (F72); two hand-mirrored drivers plus a third grammar (F87); no C14N or extension functions | WP-A1, WP-C2, D30 |
+| Performance, concurrency and resources (C11) | 4 | 0.089x quick-xml events, 0.319x roxmltree tree; pre-passes and a full copy (F80); quadratic paths (F71, F76, F77) | WP-PERF1; ratio gate raised each release |
+| Security, hardening and supply chain (C7, C10) | 4 | F69, F70 in a published release; F75; F73 | WP-SEC1 to WP-SEC6 |
+| Verification, testing and reliability (C6) | 7 | Byte-level fuzzers with no DTD grammar or time oracle; no serialise fixed point (F79); no mutation testing; no XPath differential (F23) | WP-SEC5, WP-X2, weekly cargo-mutants |
+| Product, DX and observability (C1 to C5, C8) | 6 | Error offsets wrong on CRLF input (F81); free-text error reasons, no codes, enums not `#[non_exhaustive]` (F82, F83); no binaries or packages; 8 tracing spans | WP-A2; M13 and M14 |
+
+Five-category average: (6 + 4 + 4 + 7 + 6) / 5 = 5.4.
 
 ### C1. Identity and README: the 10/10 bar
 
@@ -437,8 +510,10 @@ Average of the 15 scored categories: (8 + 7 + 5 + 6 + 3 + 8 + 7 + 5 +
 2. Every input that once found a bug committed and replayed by `make check`.
 3. `Limits::strict()` rejects every audit probe (`tests/security_budgets.rs`).
 4. Every scheduled Security workflow green every day.
+5. Every recursive or expanding path charged to one `Limits` field and bounded by default on every entry point; a generated table in `doc/SECURITY-MODEL.md` names each path, its `Limits` field and the test, fuzz target or proof that holds it (plan v5).
+6. A DTD-grammar fuzz target with a time-per-input-byte ceiling, the serialise fixed point asserted on accepted input, and Kani proofs that budget arithmetic cannot overflow or under-charge (plan v5).
 
-**Gate:** `Fuzz (*)`, the ClusterFuzzLite job, `fuzz seed replay` in the gate, the Security workflow.
+**Gate:** `Fuzz (*)`, the ClusterFuzzLite job, `fuzz seed replay` in the gate, the Security workflow, the generated security-model table check, a weekly Kani job.
 
 ### C11. Performance: the 10/10 bar
 
@@ -446,8 +521,9 @@ Average of the 15 scored categories: (8 + 7 + 5 + 6 + 3 + 8 + 7 + 5 +
 2. Allocation-per-node ceiling held by a test.
 3. Ratio regressions over the stated threshold fail CI.
 4. `tracing` overhead measured with the subscriber off.
+5. No quadratic path on any input shape the audit probes cover (F71, F76, F77), each held by a test with a time or memory bound (plan v5).
 
-**Gate:** `Benchmarks compile and run`; `tests/allocations.rs`.
+**Gate:** `Benchmarks compile and run`; `tests/allocations.rs`; the ratio gate, raised each release.
 
 ### P4. SEO and AI search: the 10/10 bar
 
@@ -492,6 +568,7 @@ Average of the 15 scored categories: (8 + 7 + 5 + 6 + 3 + 8 + 7 + 5 +
 
 | Date | Average | Change and reason |
 | --- | --- | --- |
+| 2026-12-08 | 5.9 | Plan v5 audit at `923fe01`: C10 9 to 4 (F69, F70 CRITICAL in a published release; F73, F75), C11 6 to 4 (F80; F71, F76, F77); the rest unchanged. Five-category audit view: 5.4. Not re-scored after oxml 0.0.21 |
 | 2026-12-04 | 6.4 | 15 categories scored, P8 excluded. Since v1: C7 6 to 7 (advisories cleared), C8 6 to 5 (scored family-wide, not core-only), C2 6 to 7, C3 4 to 5, C5 2 to 3, C10 8 to 9 (Security workflows green), P5 5 to 6, P6 and P7 first measured |
 | 2026-11-29 | 6.1 | Plan v1: 13 categories scored, 3 excluded |
 | 2026-10-05 | 6.5 (site rubric, not comparable) | oxmllib.com plan, its own 8-category site rubric |
@@ -508,32 +585,59 @@ Average of the 15 scored categories: (8 + 7 + 5 + 6 + 3 + 8 + 7 + 5 +
 | External adoption | 0 of 11 reverse dependencies outside the maintainer's crates | needs users | Site authority work (WP-W4), a first regulated consumer |
 | "Used by" logos | none | none without written permission | Permission from a user |
 | `cargo-semver-checks` blocking | report only, `continue-on-error: true` (`ci.yml:381`) | report only before 1.0, by design | The 1.0 release |
+| Scan speed from SIMD intrinsics or `std::simd` | not used | none while `forbid(unsafe_code)` holds on stable Rust (plan v5 CUT); SWAR on `u64` words is the safe substitute (WP-PERF1) | A stable, safe SIMD API in `std` |
+| Advisory identifiers for GHSA-ccjf-58vf-f66c | CVE requested, no ID yet; rustsec/advisory-db#3732 open (2026-12-08) | assigned by the CVE numbering authority and the RustSec reviewers, not by this project; `cargo audit` flags 0.0.20 only after the RUSTSEC entry merges | Their review |
 
 ## 9. Market and alternatives
 
 Downloads from `https://crates.io/api/v1/crates/<name>` and stars from
-`gh api repos/<owner>/<repo>`, both 2026-12-04 (VERIFIED). "Best at" is
-READ from crate descriptions and not checked against code. Rows marked
-v1 are carried from plan v1 and were not re-measured.
+`gh api repos/<owner>/<repo>`, both 2026-12-04 (VERIFIED), except rows
+marked v5, whose downloads (all time / last 90 days) were fetched
+2026-12-08 by the plan v5 audit. "Best at" is READ from crate
+descriptions and not checked against code; vendor performance claims are
+self-reported and unverified. Rows marked v1 are carried from plan v1
+and were not re-measured.
 
 | Alternative | Adoption | Best at | Where oxml differs or loses |
 | --- | --- | --- | --- |
-| quick-xml 0.42.0 | 606,327,710 downloads; 1,585 stars | Fast pull and event parsing, serde | Loses on speed (0.089x quick-xml for events, `doc/ROADMAP.md`) and adoption; differs with a tree, XPath and limits enforced before advisories |
+| quick-xml 0.42.0 (v5) | 616.8M / 211.2M downloads; 1,585 stars (2026-12-04) | Fast pull and event parsing, serde, event writer | Loses on speed (0.089x quick-xml for events, `doc/BENCHMARKS.md`) and adoption; differs with a tree, XPath, DTD and `no_std`; quick-xml needed RUSTSEC-2026-0194 and -0195 for denial of service |
 | xml-rs 1.0.0 | 177,579,374 downloads; 118 stars | Pull parser, long history | Differs with tree, XPath, `no_std`, limits |
-| roxmltree 0.21.2 | 123,585,611 downloads; 546 stars | Read-only tree, fast | Loses on speed (0.319x for the tree); differs with mutation, serialisation, streaming and XPath |
+| roxmltree 0.21.2 (v5) | 126.9M / 55.2M downloads; 546 stars (2026-12-04) | Read-only tree, fast, `nodes_limit` | Loses on tree build speed (0.319x); differs with mutation, serialisation, streaming, XPath and XSD |
 | libxml 0.3.28 | 2,966,882 downloads; 96 stars | Full libxml2 through C bindings, XSD and XSLT | Differs with no C and no `unsafe`; loses on XSLT and XSD completeness |
 | sxd-xpath 0.4.2 | 2,778,682 downloads | XPath 1.0 over sxd-document | Differs with limits and a maintained tree; candidate differential oracle (WP-X2) |
-| xot 0.31.2 | 354,058 downloads | Mutable tree for xee | Differs with XPath 1.0 in-tree and `no_std`; loses where XPath 2.0 or later is needed |
-| xee-xpath 0.1.5 | 189,787 downloads; 505 stars | XPath 3.1 | Loses on XPath version (oxml is 1.0 only, D12) |
-| xmloxide 0.6.0 | 96,945 downloads; 92 stars | not read | not compared |
+| xot 0.31.2 | 354,058 downloads | Mutable tree for xee | Differs with XPath 1.0 in-tree, DTD (xot has none) and `no_std`; loses where XPath 2.0 or later is needed |
+| xee-xpath 0.1.5 | 189,787 downloads; 505 stars | XPath 3.1 (20,130 of 21,859 QT3 tests, v5) | Loses on XPath version (oxml is 1.0 only, D12); differs with DTD, `no_std` and XSD |
+| xmloxide 0.6.0 (v5; new in 2026, the closest rival) | 99k / 55k downloads; 92 stars (2026-12-04) | Pitched as a pure-Rust libxml2 replacement: DTD validation, RelaxNG, Schematron, C14N 1.0 and exclusive C14N, HTML5, catalogs, serde, an `xmllint` CLI and a C API; claims 1727/1727 W3C | Differs with `forbid(unsafe_code)` (xmloxide has only "no unsafe in the public API" plus an FFI feature), `no_std` and MCP; xmloxide had RUSTSEC-2026-0599, a DTD recursion stack overflow, the same class as F70; loses on C14N (D30) |
+| simdxml 0.2.1 (v5) | 13k downloads | simdjson-style structural index, XPath 1.0; claims 1.1x to 4.0x quick-xml | Differs with safety, limits and completeness |
 | xrust (v1) | not listed | XPath, XQuery, XSLT toward 3.x | Publishes a standards table oxml should match |
-| xml-sec / bergshamra (v1) | small | C14N, XML-DSig, XML-Enc in pure Rust | A partner for WP-C1 (D3), not a rival |
-| oxml 0.0.19 (for scale) | 12,670 downloads; 3 stars | Section 3 | |
+| xml-sec 0.7.0 / bergshamra 0.12.2 (v5) | small | C14N, XML-DSig, XML-Enc in pure Rust | A partner for WP-C1 (D3), not a rival |
+| libxml2 2.15.4 (C, v5) | not on crates.io | Everything, at C's risk: CVE-2026-0989, -0990, -0992, -11979; "no embargo" policy (June 2025); its maintainer stepped down (2025-09) and published the AGPL fork libxml2-ee; two new maintainers named 2025-12-09 | Differs with memory safety by construction |
+| oxml 0.0.21 (for scale) | 14,858 downloads (2026-12-08); 3 stars (2026-12-04) | Section 3 | |
 
 **Gap we can own:** safe, `no_std`, limit-bounded XML with a mutable
 tree, XPath 1.0 and XSD validation in one family under one version,
 reachable from an LLM agent through MCP, with conformance figures that
-CI holds.
+CI holds. Plan v5 adds the one claim no rival makes: a proved
+resource-bound contract, every recursion, expansion and allocation path
+charged to one `Limits` type, held by time-per-byte fuzzing and Kani
+proofs and mapped to CWE-611 and CWE-776. It is true only once WP-SEC1
+to WP-SEC6 hold.
+
+**Table stakes oxml lacks (plan v5):** a bounded default for every entry
+point (F69 to F71, F75; fixed in 0.0.21 and on `feat/v0.0.22`), entity
+expansion that is correct as markup (F72), C14N (D30), a competitive
+scalar fast path (WP-PERF1), stable error codes (WP-A2) and pre-built
+binaries (WP-I2).
+
+| Trend (plan v5, 2026-12-08) | What it means for oxml |
+| --- | --- |
+| EU Cyber Resilience Act: reporting since 2026-09-11, full application 2027-12-11 | Vulnerability handling, SBOM and support-period evidence become buyer requirements; oxml has SBOM, provenance and private reporting, and lacks a published support period and a CRA evidence page |
+| 2026 advisory pattern: unbounded recursion and quadratic paths (quick-xml, xmloxide, libxml2 RelaxNG and catalogs) | "Every path bounded by one `Limits`" is the differentiator only if it is true; F69, F70, F71 and F75 showed it was not |
+| E-invoicing: BE B2B Peppol 2026-01-01; FR large and mid-size 2026-09-01, SMEs 2027-09-01; DE issuing from 2027-01-01; ISO 20022 CBPR+ coexistence ended 2025-11-22 | Demand for XSD plus C14N plus Schematron on a safe base; C14N is table stakes in that segment (D30) |
+| WASI 0.3 ratified 2026-06-11, `wasm32-wasip3` target | An oxml component for sandboxed hosts is cheap once oxml-wasm is stable; not a priority |
+| MCP 2026-07-28 (stateless requests, `server/discover`) | Already gated by passmcp (D24) |
+| SLSA 1.2 (Source Track); Scorecard 5.x mapped to OSPS Baseline 2026.02.19 | Track the Source Track in WP-SC7; OSPS Baseline is the checklist to cite |
+| Rust stable 1.100.1 (2026-11-25); the repository pins 1.98.0, MSRV 1.89.0 | No action beyond the routine pin bump |
 
 ## 10. Work packages
 
@@ -545,6 +649,14 @@ WP-G3, WP-B1 and WP-B2 are WP-I1 and WP-I2, WP-D1 merged into WP-D2,
 WP-X1 into WP-X2, WP-X2 into WP-S2, WP-X5 into WP-B1, WP-X6 into WP-C1
 and WP-C2, WP-X3 and WP-X4 are WP-X12 and WP-X13. v1 milestones M0 to
 M9 keep their IDs; new milestones start at M10.
+
+Plan v5 (2026-12-08) added WP-SEC1 to WP-SEC6 (the oxml 0.0.21 security
+release and its follow-ups), WP-A1 to WP-A3, WP-PERF1 and WP-W7; merged
+WP-X3 and the offsets half of WP-P1 into WP-A2; and changed WP-P1,
+WP-X2, WP-Q1 and WP-C1 in place. Because oxml took 0.0.21 for the
+security release, M11 is 0.0.21 for the six satellites and 0.0.22 for
+oxml and the site, and every later milestone moved up one release (M12
+is 0.0.23, M17 is 0.0.28 onward).
 
 ### Closed and dropped work packages from plan v1
 
@@ -686,15 +798,143 @@ curl -s https://api.securityscorecards.dev/projects/github.com/sebastienrousseau
 - **Rollback:** none needed.
 - **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
 
-### Milestone M11 (0.0.21): supply-chain and community files, site credibility
+### Security release (oxml 0.0.21) and its follow-ups (0.0.22)
+
+The plan v5 audit found two CRITICAL denials of service in oxml 0.0.4
+to 0.0.20 (F69, F70), reachable from untrusted input on default
+`Limits`. The fixes went out as oxml 0.0.21 through a private advisory
+fork on 2026-12-08, outside the milestone sequence; the remaining items
+are on `feat/v0.0.22` and ship with the family in 0.0.22. Only WP-SEC4
+breaks callers.
+
+#### WP-SEC1. Bound DTD entity validation
+
+- **State:** DONE (bounded in 0.0.21, fix `9371835`, advisory merge `c4aed31`: each entity is checked once per default, and nesting past `max_entity_depth` fails with `EntityLimitExceeded`; the 3 new tests failed before the fix and pass after it, CI passed on Ubuntu, macOS and Windows. Checked iteratively on `feat/v0.0.22`, `864c4d0`, gate green, 2026-12-08, VERIFIED. Ships in 0.0.22)
+- **Problem:** F69, F70.
+- **Change:** validate each general entity's replacement text once and memoise the result; iterate with an explicit stack, never recursion; charge `max_entity_depth` and `max_entity_expansion` as it goes, and use a set for the cycle check.
+- **Files:** `crates/oxml/src/dtd.rs` (`check_att_value`, `expand_pes`), `limits.rs`, `tests/security_budgets.rs`.
+- **Interface:** no public API change; a default nested past `max_entity_depth` fails with `EntityLimitExceeded`.
+
+```rust
+// dtd.rs: one pass per entity, iterative, charged to Limits
+struct EntityCheck<'d> { done: BTreeSet<&'d str>, stack: Vec<(&'d str, usize)>, on_stack: BTreeSet<&'d str> }
+```
+
+- **Test first:** the 40-level doubling chain and the 80,000-link chain; each must return a limit error or finish in under 50 ms in a release build, and must not abort; both failed on `923fe01`.
+- **Done when:** both tests pass on 3 OSes and on a 2 MB-stack thread; the W3C ratchet is unchanged; the probes are committed as fuzz seeds.
+- **Gate:** `tests/security_budgets.rs`, `W3C conformance`, `Fuzz (dtd_grammar)`.
+- **Breaking:** none in the API; documents nested past the limit now fail.
+- **Rollback:** revert; the advisory stands.
+- **Effort:** not estimated in plan v5 · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### WP-SEC2. Remove the quadratic and unbounded paths
+
+- **State:** DONE (F71 in 0.0.21, `4316073`: 8 references to a 400 KB entity took 12.9 s before and 43 ms after; F76 in 0.0.21, `1059c92`: 4,000 attributes took 451 ms before and 71 ms after, the same as the tree; F78 on `feat/v0.0.22`, `4c3788b`: the entity budget is charged once and limit errors inside PE declarations are reported; F77 on `feat/v0.0.22`, `b9c7865`: the stream name table and entity cache are bounded at 4,096 entries, 200,000 unique names 84 MB before and 1.1 MB after; VERIFIED 2026-12-08. F77 and F78 ship in 0.0.22)
+- **Problem:** F71, F76, F77, F78.
+- **Change:** find the next CDATA once per `expand_text` call; reuse `SeenAttributes` in `scan.rs`; bound the stream's name table and entity cache; charge expansion only at leaves, not during the validation sub-parse; propagate limit errors from PE-built declarations.
+- **Files:** `crates/oxml/src/parser.rs`, `dtd.rs`, `stream/scan.rs`, `tests/security_budgets.rs`.
+- **Interface:** none.
+
+```text
+4,000 attributes, stream: 451 ms -> 71 ms (tree: same)
+```
+
+- **Test first:** each reproduction is a test with a time or memory bound.
+- **Done when:** those tests pass; the 4,000-attribute stream case runs within 2x of the tree case.
+- **Gate:** `tests/security_budgets.rs`, `Fuzz (stream)`, `Fuzz (stream_chunked)`.
+- **Breaking:** none; correct documents that F78 rejected early now parse.
+- **Rollback:** revert per fix.
+- **Effort:** not estimated in plan v5 · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### WP-SEC3. Iterative serialiser and an honest round trip
+
+- **State:** DONE (iterative writer in 0.0.21, `9ebbb8a`, output byte-for-byte unchanged: a 200,000-deep chain aborted before and serialises in 0.4 s after; F74 on `feat/v0.0.22`, `ff44621`: `try_to_xml` refuses trees deeper than `max_depth`; VERIFIED 2026-12-08. F74 ships in 0.0.22)
+- **Problem:** F73, F74.
+- **Change:** `write_node`, `write_element` and `write_children` become one loop over an explicit frame stack, the way `refresh_order` already walks; `try_to_xml` refuses output that could not be parsed back under the default `Limits`.
+- **Files:** `crates/oxml/src/serialise.rs`, `tests/`.
+- **Interface:** `try_to_xml` returns an error for a tree deeper than `max_depth`.
+
+```rust
+doc.try_to_xml() // Err for a tree deeper than max_depth
+```
+
+- **Test first:** the 200,000-deep chain (aborted on `923fe01`) and a 300-deep tree that `try_to_xml` accepted.
+- **Done when:** a 1,000,000-deep chain serialises without overflow on a 2 MB-stack thread, and the 300-deep case is refused by `try_to_xml`.
+- **Gate:** serialiser tests; `Fuzz (mutate)`.
+- **Breaking:** `try_to_xml` now refuses trees it used to accept (CHANGELOG under Changed).
+- **Rollback:** revert.
+- **Effort:** not estimated in plan v5 · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### WP-SEC4. Bounded XPath by default
+
+- **State:** DONE, breaking (`feat/v0.0.22`, `51d7401`: the fallible entry points are bounded by default; `EvalContext::unbounded`, `xpath_one_with` and `xpath_all_with` opt out; `QueryError::LimitExceeded` added and `QueryError` made `#[non_exhaustive]`; gate green, 2026-12-08, VERIFIED. Ships in 0.0.22)
+- **Problem:** F75. Plan v5 left open which entry points become bounded, because the infallible `evaluate` would answer an empty node-set on a limit, a silent wrong answer; the branch bounds the fallible ones. The expression is the caller's, not the attacker's, so this is hardening rather than an embargoed fix.
+- **Change:** a default `EvalLimits` on the fallible convenience entry points, with explicit opt-outs.
+- **Files:** `crates/oxml/src/xpath/{mod,context,typed}.rs`, `CHANGELOG.md`.
+- **Interface:**
+
+```rust
+impl EvalContext<'_> { pub fn unbounded(self) -> Self; }
+impl Document { pub fn xpath_one_with<T>(&self, expr: &str, limits: EvalLimits) -> Result<T, QueryError>; }
+```
+
+- **Test first:** `count(//a[//a[//a]])` on 400 elements (2.49 s on `923fe01`).
+- **Done when:** that query returns `LimitExceeded` within 50 ms through every fallible convenience entry point, and the CHANGELOG lists the change under Changed with the opt-out (output-stability rule).
+- **Gate:** `tests/xpath_limits.rs`, `Fuzz (xpath_eval)`.
+- **Breaking:** yes: heavy queries that worked now return `QueryError::LimitExceeded`; matching on `QueryError` needs a wildcard arm.
+- **Rollback:** revert before 0.1.
+- **Effort:** not estimated in plan v5 · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### WP-SEC5. Fuzzing that finds this class
+
+- **State:** DONE (`feat/v0.0.22`, `1025819`: a `dtd_grammar` fuzz target and the serialise round trip asserted in `parse`; two 3-minute runs, 1.04M and 1.67M executions, clean; the round trip holds on all 1,938 accepted W3C documents; VERIFIED 2026-12-08. Ships in 0.0.22)
+- **Problem:** F79; the byte-level targets never reached F69 to F71.
+- **Change:** a `dtd_grammar` target generating DOCTYPEs with entity chains, PEs and ATTLIST defaults from a small grammar (Godefroid et al. 2008), asserting no panic and a time-per-input-byte ceiling; the `parse` target asserts parse, `to_xml`, parse is a fixed point; a default-settings regression suite, one test per attack class from Späth et al. 2016.
+- **Files:** `fuzz/fuzz_targets/dtd_grammar.rs`, `fuzz/fuzz_targets/parse.rs`, `fuzz/Cargo.toml`, `.clusterfuzzlite/`.
+- **Interface:** a new fuzz target.
+
+```sh
+cargo +nightly fuzz run dtd_grammar -- -max_total_time=180
+```
+
+- **Test first:** the target must find F69 on `923fe01` within its 300-second CI budget, then run clean on the fix.
+- **Done when:** it runs clean on the fix and is a required check.
+- **Gate:** `Fuzz (dtd_grammar)`, ClusterFuzzLite.
+- **Breaking:** none.
+- **Rollback:** remove the target.
+- **Effort:** not estimated in plan v5 · **Depends on:** WP-SEC1 · **Owner:** Sebastien Rousseau
+
+#### WP-SEC6. Disclosure, then proofs
+
+- **State:** PARTIAL (VERIFIED 2026-12-08: GHSA-ccjf-58vf-f66c published 20:01:55 UTC, severity high, CWE-407, CWE-674 and CWE-776, affected `>= 0.0.4, <= 0.0.20`, patched 0.0.21; publishing deleted the temporary private fork. oxml 0.0.21 on crates.io 20:00:55 UTC, GitHub release with checksums, SBOM and provenance 20:01:29 UTC; signed tag on `1afd3e0`, the workstation key added to `.github/allowed_signers` by PR #119. CVE requested, no ID yet; rustsec/advisory-db#3732 open. Not done: the six satellites and the site, ssg's bump (the owner chose not to do it now), Kani proofs, the `SECURITY.md` support period)
+- **Problem:** F69 and F70 were live in a published release; F89 (no Kani); no published support period for CRA evidence.
+- **Change:** disclosure through a GitHub security advisory and a RUSTSEC request; the family releases in lockstep; Kani harnesses for `Budget::charge` (no overflow, monotone) and for the entity depth counter, run weekly; `SECURITY.md` states a support period (the latest 0.0.x line).
+- **Files:** `SECURITY.md`, Kani harnesses for `limits.rs` and `dtd.rs`, a weekly workflow in `.github/workflows/`.
+- **Interface:** none.
+
+```sh
+cargo kani   # weekly; proves Budget::charge cannot overflow or under-charge
+```
+
+- **Test first:** a Kani harness that fails on a deliberately overflowing `charge`.
+- **Done when:** the advisory is published (done), `cargo audit` flags 0.0.20, and the Kani job is green.
+- **Gate:** a weekly Kani job.
+- **Breaking:** none.
+- **Rollback:** not applicable to the advisory; remove the job.
+- **Effort:** not estimated in plan v5 · **Depends on:** RustSec review; the Kani tool needs approval under AGENTS.md 11 · **Owner:** Sebastien Rousseau
+
+### Milestone M11 (0.0.21 for the six satellites, 0.0.22 for oxml and the site): supply-chain and community files, site credibility
 
 The files and checks the L3 declaration needs, in every member, and the
-rest of the site's Phase 0. No library code change, so nothing breaks
-callers.
+rest of the site's Phase 0. The six satellites ship 0.0.21 as the M11
+release, which restores lockstep with oxml; oxml's M11 files and the
+site ship with the whole family in 0.0.22, together with the security
+follow-ups above, WP-W7 and the WP-Q1 file ceiling. No library code
+change in M11 itself.
 
 #### WP-SC2. REUSE layout, KEYS.asc and a verification guide
 
-- **State:** OPEN
+- **State:** PARTIAL (oxml DONE on `feat/v0.0.22`, `a5063c4`: `LICENSES/`, SPDX headers, `scripts/check-spdx.py` in the gate and CI, `KEYS.asc`, `doc/VERIFYING.md` verified against v0.0.21, VERIFIED 2026-12-08; the satellites' files in their open 0.0.21 release PRs)
 - **Problem:** F37.
 - **Change:** `LICENSES/Apache-2.0.txt` and `LICENSES/MIT.txt` in six crates (as oxml-mcp has), a REUSE lint step, and `KEYS.asc` with a guide to verifying tags and provenance.
 - **Files:** `LICENSES/`, `KEYS.asc`, `SECURITY.md`, `scripts/gate.sh`, `.github/workflows/ci.yml`.
@@ -770,8 +1010,8 @@ Scorecard CII-Best-Practices: 5 -> 7
 
 #### WP-G2. Agent, community and developer files with a family layout check
 
-- **State:** OPEN
-- **Problem:** F36.
+- **State:** PARTIAL (oxml DONE on `feat/v0.0.22`, `a5063c4`: `AGENTS.md`, `SUPPORT.md`, `DEVELOPMENT.md`, `.editorconfig`, `.pre-commit-config.yaml`, `.devcontainer/`, and the issue chooser's question link moved from the disabled Discussions to `SUPPORT.md` (F91), VERIFIED 2026-12-08; the satellites' files in their open 0.0.21 release PRs; `scripts/check-family-layout.py` not yet written)
+- **Problem:** F36, F91.
 - **Change:** an `AGENTS.md` per member following AGENTS.md's "Start here" shape (what the repository is, its rules, the one command that validates a change, what to leave alone); `SUPPORT.md`, root `DEVELOPMENT.md`, `CITATION.cff`, `.editorconfig`, a pre-commit config and `.devcontainer/` in every crate; a script that fails when a member lacks a file the family table says it has.
 - **Files:** those files in oxml, oxml-json, oxml-wasm, oxml-cli, oxml-lsp, xmlschema and (where they apply) oxmllib.github.io; `scripts/check-family-layout.py`; `doc/ECOSYSTEM.md`.
 - **Interface:** none.
@@ -844,11 +1084,32 @@ curl -sI --max-redirs 0 'http://www.oxmllib.com/x/?q=1'   # expect 301 to https:
 - **Rollback:** delete the redirect rule.
 - **Effort:** M · **Depends on:** none · **Owner:** Sebastien Rousseau
 
-### Milestone M12 (0.0.22): documentation layout and site foundations
+#### WP-W7. oxmllib.com on Cloudflare Workers
+
+- **State:** OPEN (the zone change and the token are the owner's)
+- **Problem:** F90.
+- **Change:** `wrangler.jsonc` with a workers.dev preview and the oxmllib.com route, deployed by CI, on the same pattern as docs.oxmllib.com through the shared pipelines workflow; GitHub Pages disabled after one release of overlap.
+- **Files:** site `wrangler.jsonc`, `.github/workflows/` (replacing `pages.yml`), `docs/WEBSITE-RUNBOOK.md`.
+- **Interface:** none for readers; the preview URL on workers.dev.
+
+```sh
+npx wrangler deploy --dry-run
+```
+
+- **Test first:** the deploy job's dry run fails today (no `wrangler.jsonc`).
+- **Done when:** the apex serves from Workers, and Pages is disabled after one release of overlap.
+- **Gate:** the site's deploy job.
+- **Breaking:** none.
+- **Rollback:** point the domain back at Pages during the overlap release.
+- **Effort:** not estimated in plan v5 · **Depends on:** owner's zone change and token · **Owner:** Sebastien Rousseau
+
+### Milestone M12 (0.0.23): documentation layout, site foundations, error model and the scalar fast path
 
 A move, not a rewrite: `doc/` becomes `docs/` in every member. Links
 into `doc/` from outside break, so the release notes list it. The site
-gets its URL, title and CI quality gates.
+gets its URL, title and CI quality gates. Plan v5 adds the error model
+(WP-A2, breaking), tree and XPath hygiene (WP-A3), and the scalar fast
+path (WP-PERF1), the first work after the family 0.0.22.
 
 #### WP-D2. Normalise docs layout and remove drift
 
@@ -888,10 +1149,71 @@ npx --yes @lhci/cli@0.15.1 autorun
 - **Rollback:** revert the layout commit.
 - **Effort:** M (2 weeks part-time, v1 estimate) · **Depends on:** WP-W0, D6 · **Owner:** Sebastien Rousseau
 
-### Milestone M13 (0.0.23): install UX and binaries
+#### WP-A2. Error model before 0.1
 
-The CLI and both servers become installable without a Rust toolchain.
-New release assets; no API change.
+- **State:** OPEN (plan v5; absorbs WP-X3 and the offsets half of WP-P1)
+- **Problem:** F25, F30, F31, F81, F82, F83: `ErrorKind::Io(String)` loses the source; no stable codes, so oxml-cli and oxml-lsp key on message text; offsets refer to normalised text; public enums are not `#[non_exhaustive]`; free-text reasons; `ExternalSource::fetch` has no error type; `xpath_one` recompiles per call.
+- **Change:** typed reason enums replace the `&'static str` payloads; a stable `code()` on every error kind, with a generated reference table; `#[non_exhaustive]` on every public enum listed in F82; a `\r` position map translates offsets back to the input; `ExternalSource::fetch` returns a `Result` with owned or borrowed content and takes a base URI; the XPath compile cache lives in a `Query` helper (not in `Document`, to keep it `Sync`).
+- **Files:** `crates/oxml/src/{error,external,encoding,parser}.rs`, `xpath/{context,parser,typed}.rs`, `doc/USER-GUIDE.md`.
+- **Interface:**
+
+```rust
+#[non_exhaustive] pub struct Error { kind: ErrorKind, offset: usize, source_offset: Option<usize> }
+impl Error { pub fn kind(&self) -> &ErrorKind; pub fn code(&self) -> &'static str; pub fn source_offset(&self) -> Option<usize>; }
+pub trait ExternalSource: Send + Sync { fn fetch(&self, system_id: &str, base: Option<&str>) -> Result<Option<Cow<'_, str>>, FetchError>; }
+```
+
+- **Test first:** a test that every `ErrorKind` has a unique, documented code (fails today: no `code()`); the CRLF probe `<r>\r\n\r\n\r\n<a></b></r>` reports 9 today.
+- **Done when:** the code table is generated and checked; the CRLF probe reports offset 12; oxml-cli and oxml-lsp print codes; `cargo-semver-checks` lists exactly the planned breaks.
+- **Gate:** `errors.rs` plus the docs drift test; `cargo-semver-checks` report.
+- **Breaking:** yes: the error API, `ExternalSource`, and the enums made `#[non_exhaustive]` (CHANGELOG and DEPRECATIONS entries); one breaking error-model change before 0.1, not three.
+- **Rollback:** revert before 0.1.
+- **Effort:** M (WP-X3's estimate; plan v5 gives none) · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### WP-A3. Tree and XPath correctness and hygiene
+
+- **State:** OPEN (plan v5)
+- **Problem:** F84, F85, F86.
+- **Change:** the parser places namespace nodes before attributes, or `order_key` stops using arena order for both; a bitset replaces `Seen`; a slot is retired when its generation would wrap; `element_by_id` checks liveness; document that `compact()` keeps slot vectors; memoise predicate results per context node (Gottlob et al. 2005) for the common `//x[pred]` shapes.
+- **Files:** `crates/oxml/src/tree.rs`, `tree/compact.rs`, `parser.rs`, `xpath/eval.rs`.
+- **Interface:** none.
+
+```text
+(/r/@a | /r/namespace::p)[1]   # the namespace node, before and after set_attribute
+```
+
+- **Test first:** the order probe returns different nodes before and after mutation today.
+- **Done when:** the order test passes before and after mutation; the n^k probe takes under 10x the single-level time.
+- **Gate:** `tree_mutation.rs`, `xpath_conformance.rs`, `Fuzz (mutate)`.
+- **Breaking:** none in the API; document order after mutation changes to the specification's (CHANGELOG under Fixed).
+- **Rollback:** revert.
+- **Effort:** not estimated in plan v5 · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### WP-PERF1. Single-pass scalar fast path
+
+- **State:** NEXT (first work after the family 0.0.22, 2026-12-08)
+- **Problem:** F80; serves C11 and D20.
+- **Change:** merge the pre-passes into one; find `\r`, `<`, `&` and quotes 8 bytes at a time with SWAR on `u64::from_le_bytes`, in safe code with no new dependency (Langdale and Lemire 2019; Cameron et al. 2011); copy text in whole segments; an ASCII fast path in the Char check after one UTF-8 validation at the buffer edge (Keiser and Lemire 2021); borrow input when no `\r` is present (`Cow`); carry `NameId` or `Arc<str>` in stream events; reuse per-element scratch buffers. SIMD intrinsics and `std::simd` are out (section 8).
+- **Files:** `crates/oxml/src/parser.rs`, `stream/{reader,scan}.rs`, `benches/comparison.rs`, `doc/BENCHMARKS.md`.
+- **Interface:** none (stream event types may carry `NameId`).
+
+```sh
+cargo bench --bench comparison
+```
+
+- **Test first:** record today's ratios on the CI host with the existing paired `benches/comparison.rs`.
+- **Done when:** tree build at least 0.5x roxmltree (from 0.319x), events at least 0.25x quick-xml (from 0.089x), at most 0.50 allocations per node (held), no ratio regressing more than 15% (the gate exists); `doc/BENCHMARKS.md` and the site's proof page regenerate from the run. The targets are INFERRED from F80's pass count; set the final numbers after a profile.
+- **Gate:** `Benchmarks compile and run`, the ratio gate, `tests/allocations.rs`.
+- **Breaking:** none expected.
+- **Rollback:** revert.
+- **Effort:** not estimated in plan v5 · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+### Milestone M13 (0.0.24): install UX, binaries and the input-frame tokeniser
+
+The CLI and both servers become installable without a Rust toolchain:
+new release assets, no API change. Plan v5 adds the input-frame
+tokeniser (WP-A1), which carries WP-P1's ATTLIST defaults and changes
+trees for entities with markup.
 
 #### WP-I1. Install contract, manpages and completions for oxml-cli
 
@@ -922,11 +1244,11 @@ make DESTDIR=/tmp/stage PREFIX=/usr/local install
 - **Interface:** new release assets.
 
 ```text
-oxml-cli-0.0.23-x86_64-unknown-linux-musl.tar.gz
+oxml-cli-0.0.24-x86_64-unknown-linux-musl.tar.gz
 ```
 
 - **Test first:** a dry run asserts the expected asset list and fails today.
-- **Done when:** the 0.0.23 release pages list the archives and a musl binary runs in a bare container.
+- **Done when:** the 0.0.24 release pages list the archives and a musl binary runs in a bare container.
 - **Gate:** release dry-run job on the release PR.
 - **Breaking:** none.
 - **Rollback:** delete the extra assets.
@@ -951,7 +1273,28 @@ gh api repos/sebastienrousseau/oxml/immutable-releases --jq .enabled
 - **Rollback:** disable immutable releases (published ones stay immutable: irreversible per release).
 - **Effort:** S · **Depends on:** D19 · **Owner:** Sebastien Rousseau
 
-### Milestone M14 (0.0.24): packaging and proof pages
+#### WP-A1. One input-frame tokeniser for tree and stream
+
+- **State:** OPEN (plan v5; carries the ATTLIST defaults of WP-P1)
+- **Problem:** F72, F87, F28.
+- **Change:** the tokeniser reads from a stack of input frames, so an entity reference pushes its replacement text as a frame and markup inside it is parsed as markup; entity depth equals the stack height, charged to `Limits`; the tree builder consumes the same event driver as `scan.rs`, which retires the copied `collapse`, end-tag and Char-check code; `probe.rs` stays, held by a property test across chunk sizes on DTD-heavy input; declared ATTLIST defaults are applied on the frames (XML 1.0 section 5.1); `parser.rs` is split under 500 lines per file in the same change.
+- **Files:** `crates/oxml/src/{parser,dtd}.rs` (split), `stream/{scan,machine,probe}.rs`, `tree/`.
+- **Interface:** internal; trees change for documents whose entities contain markup or whose DTD declares defaults.
+
+```rust
+struct Frames<'a> { stack: Vec<Frame<'a>> }            // bottom = document, above = entity text
+struct Frame<'a> { text: Cow<'a, str>, pos: usize, entity: Option<NameId> }
+trait Sink { fn event(&mut self, ev: Event<'_>) -> Result<(), Error>; }  // TreeBuilder and stream Core both implement it
+```
+
+- **Test first:** `<!ENTITY e "<b>x</b>">` yields an element `b` (fails today); the W3C suite must not lose a test; the stream and tree fuzz agreement continues; the serialise fixed point (WP-SEC5) and characterisation tests land before the refactor.
+- **Done when:** those tests pass, the W3C ratchet is unchanged or better, and no source file in `crates/oxml/src` the change touches exceeds 500 lines.
+- **Gate:** `W3C conformance`, `Fuzz (stream_chunked)`, `Fuzz (dtd_grammar)`, `Complexity ratchet`.
+- **Breaking:** yes: trees for entities with markup, and defaulted attributes (CHANGELOG under Changed).
+- **Rollback:** revert the tokeniser change; it is independent of M13's binaries work.
+- **Effort:** L, the largest item in the plan · **Depends on:** WP-SEC5 · **Owner:** Sebastien Rousseau
+
+### Milestone M14 (0.0.25): packaging and proof pages
 
 The channels chosen in D18, and site proof pages generated from CI.
 
@@ -968,7 +1311,7 @@ brew install sebastienrousseau/tap/oxml-cli   # if D18 picks Homebrew
 ```
 
 - **Test first:** the packaging job fails with no `pkg/`.
-- **Done when:** two channels install the 0.0.24 binaries in CI.
+- **Done when:** two channels install the 0.0.25 binaries in CI.
 - **Gate:** `Packaging`.
 - **Breaking:** none.
 - **Rollback:** remove the formula or package; published npm versions cannot be reused.
@@ -993,17 +1336,24 @@ brew install sebastienrousseau/tap/oxml-cli   # if D18 picks Homebrew
 - **Rollback:** fall back to the last committed `proof.json`.
 - **Effort:** M (2 weeks, v1 estimate) · **Depends on:** WP-W0, WP-X2 · **Owner:** Sebastien Rousseau
 
-### Milestone M15 (0.0.25): plan v1 milestones M2 and M4 leftovers, conformance
+### Milestone M15 (0.0.26): plan v1 milestones M2 and M4 leftovers, conformance, verification
 
 The proof plan v1 asked for (v1 M2) and the rest of the streaming core
-(v1 M4), plus the conformance gaps. WP-X3 and WP-P1 may change output:
-each change is listed in the CHANGELOG under the output-stability rule.
+(v1 M4), plus the conformance gaps. WP-X12 and any bug WP-X2 finds may
+change output: each change is listed in the CHANGELOG under the
+output-stability rule. Plan v5 adds verification work that has no work
+package ID of its own:
+
+- **Bounded-by-construction contract:** an ADR, and `doc/SECURITY-MODEL.md` rewritten as a table of every recursive or expanding path, the `Limits` field that bounds it and the test, fuzz target or Kani proof that holds it; the table is generated and checked in CI; a CRA evidence page on oxmllib.com (SBOM, provenance, advisory process, support period) before 2027-12-11.
+- **Kani proofs:** WP-SEC6's second half.
+- **Weekly cargo-mutants** on `tree`, `xpath` and `serialise`, with a committed missed-mutant baseline that only shrinks (F89).
+- **A `wasm32-unknown-unknown` `cargo check`** in core CI (F89). Miri on `--lib` is kept, not expanded.
 
 #### WP-X2. Differential XPath harness
 
-- **State:** OPEN (F23, F24 re-verified 2026-12-04)
+- **State:** OPEN (F23, F24 re-verified 2026-12-04; method changed by plan v5)
 - **Problem:** the v1 M2 gate ("differential harness green") was never built; XPath fuzzing draws from `const EXPRS` (`fuzz/fuzz_targets/xpath_eval.rs:26`).
-- **Change:** a `conformance/xpath-diff` binary that generates expressions from the grammar (bounded depth) over a document corpus and compares oxml with libxml2 (`xmllint --xpath`, run as a subprocess in CI only) or sxd-xpath; a known-differences file with a reason per entry; extend `xpath_eval` fuzzing to generated expressions.
+- **Change:** use the XPress method (Li and Rigger, ICSE 2024), a peer-reviewed method that found real bugs in libxml2, Saxon and BaseX: generate a document and target-node-directed queries; a `conformance/xpath-diff` binary that generates expressions from the grammar (bounded depth) over a document corpus and compares oxml with libxml2 (`xmllint --xpath`, run as a subprocess in CI only), or sxd-xpath, BaseX or Saxon HE if approved; a known-differences file with a reason per entry; extend `xpath_eval` fuzzing to generated expressions.
 - **Files:** `conformance/src/bin/xpath_diff.rs`, `conformance/baselines/xpath-diff.tsv`, `fuzz/fuzz_targets/xpath_eval.rs`.
 - **Interface:** none in the library; a new CI job.
 
@@ -1020,22 +1370,8 @@ cargo run -p oxml-conformance --bin xpath-diff -- --cases 20000 --seed 1
 
 #### WP-X3. Typed errors, error codes and an XPath compile cache
 
-- **State:** OPEN (F25, F31; the `translate()` half of F31 is DONE, `xpath/functions.rs:381`)
-- **Problem:** `ErrorKind::Io(String)` (`error.rs:102`) loses the source; oxml-cli and oxml-lsp key on message text; `xpath_one` recompiles per call (`xpath/typed.rs:187`).
-- **Change:** a stable `code()` on every error kind documented in a reference table; keep the `Io` source behind `std`; a small cache in a `Query` helper (not in `Document`, to keep it `Sync`).
-- **Files:** `crates/oxml/src/error.rs`, `xpath/typed.rs`, `doc/USER-GUIDE.md`.
-- **Interface:**
-
-```rust
-impl Error { pub fn code(&self) -> &'static str; }
-```
-
-- **Test first:** a test that every `ErrorKind` variant has a unique, documented code; fails today (no `code()`).
-- **Done when:** oxml-cli and oxml-lsp print codes; the reference table is generated and checked in CI.
-- **Gate:** `errors.rs` plus the docs drift test.
-- **Breaking:** the `ErrorKind::Io` payload type changes (DEPRECATIONS entry).
-- **Rollback:** revert; codes are additive, the `Io` change is the only break.
-- **Effort:** M · **Depends on:** none · **Owner:** Sebastien Rousseau
+- **State:** DROPPED (merged into WP-A2, M12, by plan v5 on 2026-12-08: one breaking error-model change before 0.1, not three; the `translate()` half of F31 was already DONE, `xpath/functions.rs:381`)
+- **Problem:** F25, F31; now owned by WP-A2.
 
 #### WP-S2. `futures-io` adapter and real tracing
 
@@ -1059,22 +1395,22 @@ futures-io = ["dep:futures-io"]
 
 #### WP-P1. Parser leftovers from the 2026-10-06 audit
 
-- **State:** OPEN (F28 now READ; F29 partly READ; F30 still CLAIMED)
-- **Problem:** ATTLIST defaults discarded (`dtd.rs:192`, `:1076`); external fetch uncached per reference; error offsets on CRLF and decoded input.
-- **Change:** re-run the audit probes; for each that reproduces, apply declared defaults (XML 1.0 section 5.1), cache `ExternalSource::fetch` per system id within one parse and charge the budget before normalising, map offsets back to the caller's bytes.
-- **Files:** `crates/oxml/src/{parser,dtd,external,error}.rs`.
-- **Interface:** possibly `Error::source_offset()`.
+- **State:** OPEN (narrowed by plan v5: the ATTLIST defaults (F28) land on WP-A1's input frames in M13, because applying them needs the expansion path F72 fixes; the offsets half (F30, now VERIFIED as F81) moved to WP-A2; F29 partly READ)
+- **Problem:** external fetch uncached per reference (F29).
+- **Change:** re-run the remaining audit probes; for each that reproduces, cache `ExternalSource::fetch` per system id within one parse and charge the budget before normalising.
+- **Files:** `crates/oxml/src/{parser,dtd,external}.rs`.
+- **Interface:** none beyond WP-A2's `ExternalSource`.
 
 ```rust
-pub fn source_offset(&self) -> Option<usize>;
+// one fetch per system id per parse, charged to Limits before normalising
 ```
 
 - **Test first:** one test per probe; each must fail on today's `main` before its fix, or the finding is closed as WRONG-PREMISE.
 - **Done when:** the probes pass and the W3C ratchet is unchanged or better.
 - **Gate:** `W3C conformance`, `external.rs`, `errors.rs`.
-- **Breaking:** applying ATTLIST defaults changes the tree for documents with defaults (CHANGELOG and DEPRECATIONS entry).
+- **Breaking:** none (the ATTLIST-defaults break moved to WP-A1).
 - **Rollback:** revert per fix.
-- **Effort:** M · **Depends on:** WP-X2 · **Owner:** Sebastien Rousseau
+- **Effort:** M · **Depends on:** WP-X2, WP-A1, WP-A2 · **Owner:** Sebastien Rousseau
 
 #### WP-B1. Absolute throughput
 
@@ -1133,14 +1469,15 @@ overall  2585 decided  (target), or 2557 with the boundary recorded
 - **Rollback:** revert.
 - **Effort:** M per group · **Depends on:** none · **Owner:** Sebastien Rousseau
 
-### Milestone M16 (0.0.26): plan v1 milestones M6 and M7
+### Milestone M16 (0.0.27): plan v1 milestones M6 and M7
 
-D2 option D defers C14N; the function registry (D22) and `graft` go
-ahead. Additive.
+D2 option D defers C14N, and D30 (open since plan v5) asks the owner to
+re-decide it; the function registry (D22) and `graft` go ahead.
+Additive.
 
 #### WP-C1. C14N 1.0, 1.1 and Exclusive
 
-- **State:** DEFERRED (D2 option D: no buyer; built under D3 option A if a user asks)
+- **State:** DEFERRED (D2 option D: no buyer; built under D3 option A if a user asks). Plan v5 asks the owner to re-decide (D30, recommendation: build C14N 1.0 and exclusive C14N after WP-A1), because xmloxide and xml-sec ship it and Peppol, XAdES and ISO 20022 signing need exclusive C14N
 - **Problem:** regulated pipelines (ISO 20022, PEPPOL, SAML) need canonicalisation before signature verification; oxml has none (`grep -ri c14n` finds only XPath "canonical" rendering, READ 2026-12-04).
 - **Change:** `oxml::c14n` over the tree and serialiser; signature verification through `xml-sec` (D3 option A), possibly as a separate crate; a consumer such as an oxml-cli `canonicalise` command.
 - **Files:** `crates/oxml/src/c14n/*` or a new `oxml-c14n` crate.
@@ -1159,7 +1496,7 @@ pub fn canonicalise(doc: &Document, root: NodeId, mode: C14nMode, out: &mut impl
 
 #### WP-C2. Function registry, streaming XPath subset, event writer, LSP hooks
 
-- **State:** OPEN (the registry first, D22)
+- **State:** OPEN (the registry first, D22; kept by plan v5. The streaming subset, one shared NFA for forward-axis paths after YFilter (Diao et al. 2003), waits for the oxml-cli `--stream` consumer)
 - **Problem:** functions dispatch through a compile-time enum with no extension point; no streaming XPath for oxml-cli and oxml-mcp; no event writer; no incremental re-parse for oxml-lsp.
 - **Change:** a `FunctionRegistry` consulted by `EvalContext`; `XPath::is_streamable` and `StreamMatcher`; `stream::Writer`; re-parse hooks; each ships with a consumer in the family.
 - **Files:** `crates/oxml/src/xpath/{context,functions}.rs`, `stream/writer.rs`.
@@ -1214,11 +1551,13 @@ pub fn from_subtree<T: DeserializeOwned>(doc: &Document, root: NodeId) -> Result
 - **Rollback:** yank; no core impact.
 - **Effort:** M · **Depends on:** D4 · **Owner:** Sebastien Rousseau
 
-### Milestone M17 (0.0.27 onward): satellite features and site experience
+### Milestone M17 (0.0.28 onward): satellite features and site experience
 
 Carried from the six satellite `doc/ROADMAP.md` files, all re-verified
 OPEN on 2026-12-04 (READ), and plan v1's site phases 3 and 4. One
-satellite per release.
+satellite per release. Plan v5 adds one optional item with no work
+package ID: a WASI 0.3 component (`wasm32-wasip3` build of oxml-wasm)
+after WP-X10, only if a host asks.
 
 #### WP-X7. oxml-mcp: streaming checks and a document handle
 
@@ -1357,10 +1696,10 @@ python3 scripts/check_translations.py --fail-on-stale
 
 #### WP-Q1. Shrink the complexity backlog worst-first
 
-- **State:** PARTIAL (oxml 65 to 22 offenders by plan v1; 22 still on 2026-12-04; xmlschema 40, oxml-json 2, three satellites 1 each, oxml-wasm 0)
-- **Problem:** F39, led in oxml by `DtdParser::parse_attlist_decl` (cyclomatic 17) and `parse_doctype` (15).
-- **Change:** each release refactors at least the worst offender in oxml and xmlschema below every ceiling, with characterisation tests first, and regenerates the baseline to record the improvement only.
-- **Files:** `complexity-baseline.tsv`, the refactored sources.
+- **State:** PARTIAL (oxml 65 to 22 offenders by plan v1, 22 on 2026-12-04, 20 on `feat/v0.0.22` on 2026-12-08, VERIFIED; xmlschema 40, oxml-json 2, three satellites 1 each, oxml-wasm 0; the file ceiling, added by plan v5, is not yet enforced)
+- **Problem:** F39, led in oxml on 2026-12-04 by `DtdParser::parse_attlist_decl` (cyclomatic 17) and `parse_doctype` (15); F88, files over 500 lines with no per-file ceiling in `scripts/check-complexity.py`.
+- **Change:** each release refactors at least the worst offender in oxml and xmlschema below every ceiling, with characterisation tests first, and regenerates the baseline to record the improvement only. Plan v5 adds a 500-line file ceiling to `check-complexity.py` with a committed baseline, shrunk worst-first (`parser.rs`, `dtd.rs`), in 0.0.22.
+- **Files:** `complexity-baseline.tsv`, `scripts/check-complexity.py`, the refactored sources.
 - **Interface:** none.
 
 ```sh
@@ -1379,16 +1718,27 @@ python3 scripts/check-complexity.py
 | Release | Milestone | Work packages | Breaking | Categories lifted | Target |
 | --- | --- | --- | --- | --- | --- |
 | 0.0.20 | M10 | F1, R2, W5, P2, SC1, SC5, Q1 | No | C6, C10, C2 | released 2026-12-05 (SC1 waits on the owner) |
-| 0.0.21 | M11 | SC2, SC3, SC4, SC6, G2, G3, W0, W6, Q1 | No | C7, C8, C1, P5 | next, 2026-12 (INFERRED) |
-| 0.0.22 | M12 | D2, W1, Q1 | Repository paths only | C2, P4, P6, P7 | 2027-01 (INFERRED) |
-| 0.0.23 | M13 | I1, I2, SC7, Q1 | No | C3, C4 | 2027-01 (INFERRED) |
-| 0.0.24 | M14 | K1, W2, Q1 | No | C5, P5 | 2027-02 (INFERRED) |
-| 0.0.25 | M15 | X2, X3, S2, P1, B1, X12, X13, Q1 | Yes (planned: `ErrorKind::Io`, ATTLIST defaults, X12 output stability) | C9, C11, C6 | 2027-02 (INFERRED) |
-| 0.0.26 | M16 | C2, E1, Q1 (C1 and E2 deferred) | No (additive) | C9 | 2027-03 (INFERRED) |
-| 0.0.27 onward | M17 | X7 to X11, W3, W4, Q1 | X8, X11 possible | product features, P8 | one satellite per release |
+| 0.0.21 (oxml only) | Security release | SEC1 (bounded, still recursive), SEC2 (F71, F76), SEC3 (F73), SEC6 (the advisory); plus the merged docs-host move and cloudcdn images | No public API change; an ATTLIST default nested past `max_entity_depth` now fails with `EntityLimitExceeded` | not re-scored | released 2026-12-08 |
+| 0.0.21 (six satellites) | M11 | SC2, G2 and the rest of M11 as each release PR carries it | No | C7, C8, C1 | release PRs open 2026-12-08: oxml-json, xmlschema, oxml-wasm, then oxml-lsp, oxml-cli, oxml-mcp |
+| 0.0.22 (whole family) | M11 for oxml and the site; security follow-ups | oxml: SC2, G2, SEC1 (iterative), SEC2 (F77, F78), SEC3 (F74), SEC4, SEC5; SC3, SC4, SC6, G3, W0, W6, W7; Q1 with the file ceiling | Yes: fallible XPath entry points bounded by default, `QueryError` `#[non_exhaustive]` (SEC4) | C7, C8, C10, C1, P5 | after the six satellite releases; the oxml branch is ready (2026-12-08) |
+| 0.0.23 | M12 | D2, W1, A2, A3, PERF1, Q1 | Yes: error API (A2), repository paths | C2, C6, C11, P4, P6, P7 | 2027-01 (INFERRED) |
+| 0.0.24 | M13 | I1, I2, SC7, A1, Q1 | Yes: trees for entities with markup, and defaulted attributes (A1) | C3, C4, C9 | 2027-01 (INFERRED) |
+| 0.0.25 | M14 | K1, W2, Q1 | No | C5, P5 | 2027-02 (INFERRED) |
+| 0.0.26 | M15 | X2 (XPress method), S2, P1 (fetch cache), B1, X12, X13, SEC6 Kani, cargo-mutants, the bounded-contract ADR, Q1 | Yes (planned: X12 output stability) | C9, C11, C6, C10 | 2027-02 (INFERRED) |
+| 0.0.27 | M16 | C2, E1, Q1, the D30 outcome (C1 and E2 deferred) | No (additive) | C9 | 2027-03 (INFERRED) |
+| 0.0.28 onward | M17 | X7 to X11, W3, W4, Q1; optional WASI 0.3 component | X8, X11 possible | product features, P8 | one satellite per release |
 
-**This week:** owner revokes the old crates.io token (WP-SC1); open
-`feat/v0.0.21` in all 8 members and start M11 with WP-SC2.
+Target months stay with their milestone (M12's 2027-01 is now
+0.0.23's), so the shift adds no new date. Plan v5's own map put M13 and
+M14 in 0.0.25 to 0.0.27, and WP-A1 and WP-PERF1 together in 0.0.24; the
+2026-12-08 release decision (M12 is 0.0.23) and the next step
+(WP-PERF1 first after 0.0.22) supersede it.
+
+**This week:** merge the six satellite 0.0.21 release PRs in order
+(oxml-json, xmlschema, oxml-wasm, then oxml-lsp, oxml-cli, oxml-mcp);
+release the family at 0.0.22; then start WP-PERF1. Owner actions: revoke
+the old crates.io token (WP-SC1); watch the CVE ID and
+rustsec/advisory-db#3732 (WP-SEC6); decide D30.
 
 ## 12. Risks
 
@@ -1397,14 +1747,20 @@ python3 scripts/check-complexity.py
 | `SCORECARD_TOKEN` expires 2027-03-03 and Branch-Protection returns to an internal error | High (fixed date) | Low | Renew in February 2027 | Calendar date 2027-02-15, or Branch-Protection -1 on any run |
 | Scheduled Security runs go red unnoticed again (18 days in November 2026, plan v1) | Medium | Medium | Treat a red scheduled run as a same-day fix | Any red scheduled run on `main` |
 | One maintainer: bus factor 1 | High | High | `AGENTS.md`, `DEVELOPMENT.md` (WP-G2), runnable gates, this plan in the repository | Any gap in releases over 30 days |
-| Lockstep releases of 8 members each cost a release in unchanged members | High | Low | Scripted release order (core, then xmlschema, oxml-wasm, oxml-lsp, then oxml-cli, oxml-mcp, then site) | A member left at an older version |
+| Lockstep releases of 8 members each cost a release in unchanged members; the family is out of lockstep since oxml 0.0.21 (2026-12-08) | High | Low | Scripted release order (core, then xmlschema, oxml-wasm, oxml-lsp, then oxml-cli, oxml-mcp, then site); the six satellite 0.0.21 PRs restore it | A member left at an older version |
 | ClusterFuzzLite finds crashes that block the 0.0.20 release | Medium | Medium | Fix forward on the branch; commit each crashing input as a seed | A red ClusterFuzzLite job |
-| The differential harness finds many differences and delays 0.0.25 | Medium | Medium | Known-differences file with reasons; ship the job non-blocking first, then required | More than 20 unexplained differences |
+| The differential harness finds many differences and delays 0.0.26 | Medium | Medium | Known-differences file with reasons; ship the job non-blocking first, then required | More than 20 unexplained differences |
 | C14N or signature work starts with no user asking | Low | High | D2 option D; WP-C1 DEFERRED | A C14N branch without an issue asking for it |
 | Site redesign displaces proof work | Medium | Medium | D5 option B; proof gates before design | Design PRs before WP-W2 is DONE |
 | The `doc/` to `docs/` move breaks inbound links | Medium | Low | Release notes list the moved paths (D16 option A) | A 404 reported on a `doc/` link |
 | New packaging channels add maintenance per release | Medium | Medium | D18 limits channels; generated from the release build | A channel lagging a release |
 | The old crates.io token is used before it is revoked | Low | High | Secrets deleted 2026-12-05; owner revokes it (WP-SC1) | Any crates.io publish not from `release.yml` |
+| Dependents stay on a vulnerable oxml: F69 and F70 were live in 0.0.4 to 0.0.20 (oxml had 13,038 downloads at the audit, 14,858 on 2026-12-08; ssg and five other maintainer crates depend on it) | Medium | High | 0.0.21 published with the advisory a minute after crates.io had it (2026-12-08); the satellites and the site follow in 0.0.21 and 0.0.22; ssg's bump is deferred by the owner; dependents pick up 0.0.21 only through their own version requirements | `cargo audit` cannot flag 0.0.20 until rustsec/advisory-db#3732 merges |
+| Bounded XPath by default rejects heavy queries that worked (WP-SEC4, in 0.0.22) | Medium | Medium | `EvalContext::unbounded`, `xpath_one_with` and `xpath_all_with`; generous defaults; a CHANGELOG entry with the migration | A report of a query that worked in 0.0.21 |
+| WP-A1 is a large tokeniser change, so a regression in a conformance-critical path is possible | Medium | High | The W3C ratchet, stream and tree fuzz agreement, the serialise fixed point (WP-SEC5) and characterisation tests land before the refactor | Any W3C test lost, or a stream and tree disagreement |
+| Breaking releases in a row (0.0.22 XPath limits, 0.0.23 errors, 0.0.24 trees) | High | Medium | Each is pre-0.1 and listed under Changed with a migration; batch everything breaking before a 0.1 that freezes it | A user reporting churn |
+| WP-PERF1's ratio targets miss | Medium | Low | Ratios only (D20); the plan claims nothing until measured; competing with quick-xml on raw speed stays out of scope (section 13) | A profile showing the targets unreachable without `unsafe` |
+| Deferred scope creeps in | Low | Medium | C14N (D30), serde (D4), XPath 2 or 3 (D12), Schematron, the WASI component and the streaming XPath subset each wait for a consumer or a decision | Work on any of them without a decision or a consumer |
 
 ## 13. Not in this plan
 
@@ -1416,7 +1772,10 @@ python3 scripts/check-complexity.py
 - zh-CN, Japanese or German site translations until a named reviewer exists (2026-10-05 site plan rule).
 - Carousels, 3D or WebGL heroes, auto-playing video and chat widgets on the site; copying another brand's typeface, colours or imagery.
 - Telemetry or network calls in any crate; any paid tier or gated feature (D2 option D).
-- C14N and XML signatures until a user asks for them (D2, D22).
+- C14N and XML signatures until D30 is decided (D2, D22).
+- SIMD intrinsics and `std::simd`: they need `unsafe` or nightly; SWAR on `u64` gets most of the scan win in safe stable code (plan v5).
+- Succinct or compressed tree indexes (Navarro and Sadakane, TALG 2014; SXSI, ICDE 2010) and Sparser- or Mison-style pre-filters: no memory benchmark shows the arena is the limit, and no consumer in the family (plan v5).
+- HTML5 parsing and a C API: no consumer, and contrary to the safety stance (plan v5).
 
 ## 14. Definition of done
 
@@ -1441,6 +1800,18 @@ The plan is complete when:
 - OpenSSF Scorecard API: <https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/oxml> (read 2026-12-05).
 - crates.io API: <https://crates.io/api/v1/crates/oxml> (read 2026-12-05).
 - Live site <https://oxmllib.com/> (fetched 2026-12-04); GitHub REST API, `sebastienrousseau/*` repositories (read 2026-12-04).
+- oxml Implementation Plan, version 5 (claude.ai artifact, same URL as version 1): the 2026-12-08 audit at `923fe01` and its status after oxml 0.0.21 (read 2026-12-08).
+- GitHub security advisory GHSA-ccjf-58vf-f66c: <https://github.com/sebastienrousseau/oxml/security/advisories/GHSA-ccjf-58vf-f66c> (published 2026-12-08); RustSec pull request rustsec/advisory-db#3732: <https://github.com/rustsec/advisory-db/pull/3732> (open on 2026-12-08).
+- Research cited by plan v5 (citations checked 2026-12-08):
+  - Li, Rigger, "Finding XPath Bugs in XML Document Processors via Differential Testing", ICSE 2024, <https://doi.org/10.1145/3597503.3639208> (WP-X2).
+  - Gottlob, Koch, Pichler, "Efficient Algorithms for Processing XPath Queries", ACM TODS 30(2), 2005, <https://doi.org/10.1145/1071610.1071614> (F75, WP-A3).
+  - Späth, Mainka, Mladenov, Schwenk, "SoK: XML Parser Vulnerabilities", USENIX WOOT 2016 (WP-SEC5).
+  - Godefroid, Kiezun, Levin, "Grammar-based Whitebox Fuzzing", PLDI 2008, <https://doi.org/10.1145/1375581.1375607>; Aschermann et al., "NAUTILUS", NDSS 2019, <https://doi.org/10.14722/ndss.2019.23412> (WP-SEC5).
+  - Langdale, Lemire, "Parsing Gigabytes of JSON per Second", VLDB J. 28(6), 2019, <https://doi.org/10.1007/s00778-019-00578-5>; Cameron et al., "Parallel Scanning with Bitstream Addition: An XML Case Study", Euro-Par 2011, <https://doi.org/10.1007/978-3-642-23397-5_2> (WP-PERF1).
+  - Keiser, Lemire, "Validating UTF-8 In Less Than One Instruction Per Byte", SPE 51(5), 2021, <https://doi.org/10.1002/spe.2920> (WP-PERF1).
+  - Diao et al., "Path Sharing and Predicate Evaluation for High-Performance XML Filtering" (YFilter), ACM TODS 28(4), 2003, <https://doi.org/10.1145/958942.958947> (WP-C2).
+  - VanHattum et al., "Verifying Dynamic Trait Objects in Rust", ICSE-SEIP 2022 (Kani), <https://doi.org/10.1145/3510457.3513031> (WP-SEC6).
+  - McKeeman, "Differential Testing for Software", Digital Technical Journal 10(1), 1998; Claessen, Hughes, QuickCheck, ICFP 2000 (WP-SEC5's serialise fixed point).
 
 | Plan version | Date | Change |
 | --- | --- | --- |
@@ -1448,3 +1819,4 @@ The plan is complete when:
 | 2 | 2026-12-04 | Moved to `docs/IMPLEMENTATION-PLAN.md`; re-verified every v1 item at `550e7c9` (`origin/main`) and `feat/v0.0.20`, v0.0.19; merged `doc/ROADMAP.md` and the six satellite roadmaps; scored family-wide. ID mapping from the unmerged draft of this version: decisions D1 to D15 became D2, D16 to D22, D1 and D23 to D28 in that order; findings F1 to F28 became F53 to F68 or merged into F23, F27, F32, F35, F36, F37, F39, F40 and F50; work packages as listed at the top of section 10 |
 | 3 | 2026-12-05 | Recorded the owner's decisions D2 to D7, D16 to D22 and D29 (D2 option D, the rest as recommended); rewrote status, commercial lens, work-package states, release map and risks to match; WP-F1, WP-R2 and WP-P2 DONE, WP-SC1 PARTIAL |
 | 4 | 2026-12-05 | Status after the 0.0.20 release on all 8 members: WP-W5 and WP-SC5 DONE, WP-SC1 waits only on the token revocation; measures re-taken; release map and next step moved to 0.0.21 |
+| 5 | 2026-12-08 | Audit at `923fe01` against the 2027 bar (published first as the claude.ai artifact, folded into this file the same day): findings F69 to F90 (F91 added after the release); C10 9 to 4 and C11 6 to 4, average 6.4 to 5.9; D30 opened; WP-SEC1 to WP-SEC6, WP-A1 to WP-A3, WP-PERF1 and WP-W7 added; WP-X3 merged into WP-A2; WP-P1, WP-X2, WP-Q1 and WP-C1 changed; market, trends and research added. Then oxml 0.0.21 (security only, GHSA-ccjf-58vf-f66c) took the M11 version for oxml: M11 is 0.0.21 for the six satellites and 0.0.22 for oxml and the site, and M12 to M17 moved up one release (0.0.23 to 0.0.28 onward). Status from `feat/v0.0.22`: WP-SEC1 to WP-SEC5 DONE, WP-SEC6, WP-SC2 and WP-G2 PARTIAL |

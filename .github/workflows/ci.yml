@@ -344,6 +344,8 @@ jobs:
       # going stale; the README said 484 tests while the suite had 485.
       - run: python3 scripts/check-figures.py
       - run: python3 scripts/check-package.py
+      # SPDX header in every source file, licence texts in LICENSES/.
+      - run: python3 scripts/check-spdx.py
 
   complexity:
     name: Complexity ratchet

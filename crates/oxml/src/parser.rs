@@ -291,6 +291,14 @@ pub(crate) struct Parser<'a> {
     /// 20,000 references under 800 bindings took 711 ms, and nothing
     /// in `Limits` bounded it.
     pub(crate) entity_cache: BTreeSet<(String, u64)>,
+    /// Whether this parser only checks an entity's replacement text.
+    ///
+    /// Such a parse is thrown away, so an internal entity referenced
+    /// in its content is checked (once, through `entity_cache`) but
+    /// not expanded: each internal entity must be well-formed on its
+    /// own, and expanding it again here charged the expansion budget
+    /// once more for every level of nesting.
+    pub(crate) validating: bool,
 }
 
 /// Parse an XML document.
@@ -739,6 +747,7 @@ fn parse_normalized(
         entity_depth: 0,
         standalone: declared_standalone(input),
         entity_cache: BTreeSet::new(),
+        validating: false,
     };
     p.parse_document()?;
     Ok(*p.doc)
@@ -1744,6 +1753,7 @@ impl<'a> Parser<'a> {
             entity_depth: self.entity_depth + 1,
             standalone: self.standalone,
             entity_cache: core::mem::take(&mut self.entity_cache),
+            validating: true,
         };
         let result = sub.parse_entity_body();
         self.ns = sub.ns;
@@ -2392,6 +2402,9 @@ impl<'a> Parser<'a> {
                 self.check_entity_as_content(&replacement, offset)?;
                 let _ = self.entity_cache.insert(key);
             }
+            if self.validating {
+                return Ok(String::new());
+            }
         }
         let mut budget = self.entity_budget;
         let out = self.expand_text(text, offset, 1, &mut budget, in_attribute);
@@ -2568,41 +2581,15 @@ impl<'a> Parser<'a> {
                 Self::push_bounded(&mut out, &direct, offset, budget)?;
                 continue;
             }
-            let inner = match self.dtd.as_ref().and_then(|d| d.entity(name)) {
-                Some(crate::dtd::EntityValue::Internal(t)) => t.clone(),
-                // An indirect reference is still a reference: an
-                // internal entity whose text names an external one is
-                // forbidden in an attribute value just as a direct
-                // reference is.
-                Some(crate::dtd::EntityValue::External { .. })
-                    if in_attribute =>
-                {
-                    return Err(Error::new(
-                        ErrorKind::ForbiddenEntityReference(name.to_owned()),
-                        offset,
-                    ));
-                }
-                Some(crate::dtd::EntityValue::Unparsed) => {
-                    return Err(Error::new(
-                        ErrorKind::ForbiddenEntityReference(name.to_owned()),
-                        offset,
-                    ));
-                }
-                // An entity named inside another entity's replacement
-                // text must itself be declared. Skipping the reference
-                // silently produced a document missing the content it
-                // asked for, with nothing to say so.
-                None if self.standalone
-                    || !self.dtd.as_ref().is_some_and(|d| d.incomplete) =>
-                {
-                    return Err(Error::new(
-                        ErrorKind::UnknownEntity(name.to_owned()),
-                        offset,
-                    ));
-                }
-                _ => continue,
+            let Some(inner) =
+                self.nested_replacement(name, offset, in_attribute)?
+            else {
+                continue;
             };
-            // Already normalised by the recursive call if needed.
+            // Already normalised by the recursive call if needed, and
+            // already charged: the call charged each run as it copied
+            // it, so charging the result again billed every character
+            // once per level it passed through.
             let expanded = self.expand_text(
                 &inner,
                 offset,
@@ -2610,10 +2597,60 @@ impl<'a> Parser<'a> {
                 budget,
                 in_attribute,
             )?;
-            Self::push_bounded(&mut out, &expanded, offset, budget)?;
+            out.push_str(&expanded);
         }
         Self::push_run(&mut out, rest, offset, budget, in_attribute)?;
         Ok(out)
+    }
+
+    /// The replacement text of `name`, referenced inside another
+    /// entity's text; `None` for a reference the DTD's incompleteness
+    /// excuses.
+    fn nested_replacement(
+        &self,
+        name: &str,
+        offset: usize,
+        in_attribute: bool,
+    ) -> Result<Option<String>> {
+        let forbidden = || {
+            Error::new(
+                ErrorKind::ForbiddenEntityReference(name.to_owned()),
+                offset,
+            )
+        };
+        let Some(value) = self.dtd.as_ref().and_then(|d| d.entity(name)) else {
+            return self.undeclared_nested(name, offset);
+        };
+        match value {
+            crate::dtd::EntityValue::Internal(t) => Ok(Some(t.clone())),
+            // An indirect reference is still a reference: an internal
+            // entity whose text names an external one is forbidden in
+            // an attribute value just as a direct reference is.
+            crate::dtd::EntityValue::External { .. } if in_attribute => {
+                Err(forbidden())
+            }
+            crate::dtd::EntityValue::Unparsed => Err(forbidden()),
+            crate::dtd::EntityValue::External { .. } => Ok(None),
+        }
+    }
+
+    /// An entity named inside another entity's replacement text must
+    /// itself be declared. Skipping the reference silently produced a
+    /// document missing the content it asked for, with nothing to say
+    /// so; only a DTD known to be incomplete, outside a standalone
+    /// document, excuses it.
+    fn undeclared_nested(
+        &self,
+        name: &str,
+        offset: usize,
+    ) -> Result<Option<String>> {
+        if self.standalone || !self.dtd.as_ref().is_some_and(|d| d.incomplete) {
+            return Err(Error::new(
+                ErrorKind::UnknownEntity(name.to_owned()),
+                offset,
+            ));
+        }
+        Ok(None)
     }
 
     fn push_bounded(

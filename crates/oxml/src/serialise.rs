@@ -102,9 +102,11 @@ impl Document {
     /// can write so that it reads back as itself.
     ///
     /// On success the output is exactly [`Document::to_xml`]'s. A
-    /// parsed document always succeeds; see
-    /// [`SerialiseError::VersionConflict`] for what a built one can
-    /// hold that no version expresses.
+    /// document parsed under the default [`Limits`](crate::Limits)
+    /// always succeeds; see [`SerialiseError::VersionConflict`] for
+    /// what a built one can hold that no version expresses, and
+    /// [`SerialiseError::TooDeep`] for a tree nested past what
+    /// [`parse`](crate::parse) accepts.
     ///
     /// # Errors
     ///
@@ -113,6 +115,10 @@ impl Document {
     /// [`SerialiseError::VersionConflict`] when the document needs XML
     /// 1.1 and a comment or processing instruction holds a character
     /// 1.1 does not keep literally.
+    ///
+    /// [`SerialiseError::TooDeep`] when elements nest deeper than the
+    /// default [`Limits::max_depth`](crate::Limits::max_depth), so
+    /// [`parse`](crate::parse) would refuse the output.
     ///
     /// # Examples
     ///
@@ -139,10 +145,32 @@ impl Document {
         if self.root_element().is_none() {
             return Err(SerialiseError::NoRootElement);
         }
-        match self.version_conflict() {
-            Some(conflict) => Err(conflict),
-            None => Ok(self.to_xml()),
+        if let Some(conflict) = self.version_conflict() {
+            return Err(conflict);
         }
+        let limit = crate::Limits::default().max_depth;
+        let depth = self.element_depth();
+        if depth > limit {
+            return Err(SerialiseError::TooDeep { depth, limit });
+        }
+        Ok(self.to_xml())
+    }
+
+    /// How many elements deep the tree nests, the root element being
+    /// depth 1: the measure [`Limits::max_depth`](crate::Limits::max_depth)
+    /// bounds. Walked with an explicit stack, as the writer is.
+    fn element_depth(&self) -> usize {
+        let mut deepest = 0;
+        let mut pending = alloc::vec![(self.root(), 0_usize)];
+        while let Some((node, depth)) = pending.pop() {
+            deepest = deepest.max(depth);
+            for &child in self.children(node) {
+                if self.is_element(child) {
+                    pending.push((child, depth + 1));
+                }
+            }
+        }
+        deepest
     }
 
     /// Write this document as XML into any [`core::fmt::Write`].

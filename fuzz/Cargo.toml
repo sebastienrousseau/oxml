@@ -2,7 +2,7 @@
 
 [package]
 name = "oxml-fuzz"
-version = "0.0.21"
+version = "0.0.22"
 publish = false
 license = "MIT OR Apache-2.0"
 edition = "2024"
@@ -24,6 +24,13 @@ features = ["std", "xpath"]
 debug = true
 debug-assertions = true
 overflow-checks = true
+
+[[bin]]
+name = "dtd_grammar"
+path = "fuzz_targets/dtd_grammar.rs"
+test = false
+doc = false
+bench = false
 
 [[bin]]
 name = "mutate"

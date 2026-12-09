@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 #![no_main]
 //! Reading from bytes must agree with reading from memory, however
 //! the bytes are chunked.

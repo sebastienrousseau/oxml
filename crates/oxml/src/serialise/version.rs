@@ -9,9 +9,10 @@ use crate::tree::{Document, NameId, NodeId, NodeKind};
 
 /// Why a document cannot be written as XML that reads back as itself.
 ///
-/// Returned by [`Document::try_to_xml`]. A parsed document never
-/// produces one: only the mutation API can put content side by side
-/// that no single XML version expresses.
+/// Returned by [`Document::try_to_xml`]. A document parsed under the
+/// default [`Limits`](crate::Limits) never produces one: only the
+/// mutation API can put content side by side that no single XML
+/// version expresses, or nest elements past the depth parsing allows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum SerialiseError {
@@ -32,6 +33,15 @@ pub enum SerialiseError {
         /// The first character in it that 1.1 would not keep.
         character: char,
     },
+    /// Elements nest deeper than [`parse`](crate::parse) accepts under
+    /// the default [`Limits`](crate::Limits), so the output would not
+    /// read back. Only the mutation API builds such a tree.
+    TooDeep {
+        /// How deep the tree nests, the root element being depth 1.
+        depth: usize,
+        /// The default [`Limits::max_depth`](crate::Limits::max_depth).
+        limit: usize,
+    },
 }
 
 impl core::fmt::Display for SerialiseError {
@@ -45,6 +55,11 @@ impl core::fmt::Display for SerialiseError {
                 "the document needs XML 1.1, which cannot hold U+{:04X} \
                  in a comment or processing instruction",
                 u32::from(*character)
+            ),
+            Self::TooDeep { depth, limit } => write!(
+                f,
+                "elements nest {depth} deep, past the {limit} that parsing \
+                 accepts by default"
             ),
         }
     }
