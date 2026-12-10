@@ -12,10 +12,18 @@ them at once.
 | latest `0.0.x` | yes |
 | any earlier `0.0.x` | no: upgrade; `0.0.x` releases are additive unless the changelog marks a change as breaking |
 
-A release stops receiving fixes the day the next one ships. A fix ships
-as a new `0.0.x` release, and its advisory (GitHub, RustSec, CVE) names
-the first fixed version. From 1.0 this table will name a support period
-for the previous minor release as well.
+### Support period
+
+The support period of a release is the time from its publication until
+the next release of the suite is published. During it, the release
+receives security fixes as a new `0.0.x` release, and its advisory
+(GitHub, RustSec, CVE) names the first fixed version. When the next
+release ships, the earlier one reaches end of support and gets no
+further fixes; upgrading is the remedy. Advisories for past releases
+stay published, so a scanner such as `cargo audit` keeps flagging them.
+
+From 1.0 this section will add a support period for the previous minor
+release as well.
 
 How to check that a release is the one this repository built:
 [doc/VERIFYING.md](doc/VERIFYING.md).
