@@ -136,13 +136,59 @@ impl Carried {
     const CACHE_CAP: usize = 4_096;
 }
 
+/// The elements currently open, innermost last.
+///
+/// Their qualified names share one buffer, end to end, where a
+/// `String` per open element cost an allocation for every element
+/// read. The buffer holds what the stack of strings held, so it is
+/// bounded the same way: by `max_depth` names of at most
+/// `max_name_length` bytes.
+#[derive(Debug)]
+pub(super) struct Open {
+    /// Every open element's qualified name, outermost first.
+    qnames: String,
+    /// Per open element: where its name starts in `qnames`, and the
+    /// expanded name its end event carries.
+    names: Vec<(usize, ExpandedName)>,
+}
+
+impl Open {
+    const fn new() -> Self {
+        Self {
+            qnames: String::new(),
+            names: Vec::new(),
+        }
+    }
+
+    pub(super) fn is_empty(&self) -> bool {
+        self.names.is_empty()
+    }
+
+    fn push(&mut self, qname: &str, name: ExpandedName) {
+        self.names.push((self.qnames.len(), name));
+        self.qnames.push_str(qname);
+    }
+
+    /// The innermost open element's qualified name.
+    fn innermost(&self) -> Option<&str> {
+        self.names.last().map(|(at, _)| &self.qnames[*at..])
+    }
+
+    /// Close the innermost element, returning its expanded name.
+    fn pop(&mut self) -> Option<ExpandedName> {
+        let (at, name) = self.names.pop()?;
+        self.qnames.truncate(at);
+        Some(name)
+    }
+}
+
 /// Where the scan has reached in the document.
 #[derive(Debug)]
 pub(super) struct Cursor {
     /// Scanner position, carried between events.
     pub(super) pos: usize,
     /// Names of the elements currently open, innermost last.
-    pub(super) open: Vec<(String, ExpandedName)>,
+    pub(super) open: Open,
     /// Whether the XML declaration has been consumed.
     started: bool,
     /// Whether the one permitted root element has been seen.
@@ -162,7 +208,7 @@ impl Cursor {
     pub(super) const fn new() -> Self {
         Self {
             pos: 0,
-            open: Vec::new(),
+            open: Open::new(),
             started: false,
             seen_root: false,
             prolog_doctypes: true,
@@ -487,7 +533,7 @@ fn char_data<'a>(parser: &mut Parser<'a>) -> Result<BorrowedEvent<'a>> {
 /// An end tag, which must close the innermost open element.
 fn end_tag<'a>(
     parser: &mut Parser<'a>,
-    open: &mut Vec<(String, ExpandedName)>,
+    open: &mut Open,
 ) -> Result<Scanned<'a>> {
     let start = parser.pos;
     parser.pos += 2;
@@ -499,34 +545,29 @@ fn end_tag<'a>(
     parser.pos += 1;
     // `open` is non-empty: an end tag at top level was reported by
     // `outside_root` before reaching here.
-    let (expected, name) = open.pop().expect("inside an element");
+    let expected = open.innermost().expect("inside an element");
     if close != expected {
         return Err(Error::new(
             ErrorKind::MismatchedEndTag {
-                expected,
+                expected: expected.to_owned(),
                 found: close.to_owned(),
             },
             start,
         ));
     }
+    let name = open.pop().expect("inside an element");
     parser.ns.pop_scope();
     parser.depth -= 1;
+    // The end tag repeats the start tag's name, so its prefix is
+    // borrowed from the input rather than kept for it.
     Ok(Scanned::Event(BorrowedEvent::EndElement {
         name,
-        prefix: prefix_from(expected),
+        prefix: prefix_of(close).map(Cow::Borrowed),
     }))
 }
 
-/// The prefix of a qualified name the stack owned, reusing its
-/// allocation rather than copying the part before the colon.
-fn prefix_from(mut qname: String) -> Option<Cow<'static, str>> {
-    let colon = qname.find(':')?;
-    qname.truncate(colon);
-    Some(Cow::Owned(qname))
-}
-
 fn prefix_of(qname: &str) -> Option<&str> {
-    qname.split_once(':').map(|(prefix, _)| prefix)
+    qname.bytes().position(|b| b == b':').map(|at| &qname[..at])
 }
 
 /// A start tag, and the end event a self-closing one implies.
@@ -568,7 +609,7 @@ fn start_tag<'a>(
         return Ok(Scanned::SelfClosed(start, pending));
     }
     parser.depth += 1;
-    cursor.open.push((tag.qname.to_owned(), name));
+    cursor.open.push(tag.qname, name);
     Ok(Scanned::Event(start))
 }
 
