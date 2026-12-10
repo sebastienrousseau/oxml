@@ -189,3 +189,6 @@ pub(super) fn string_len(doc: &Document, id: crate::NodeId) -> usize {
             .fold(0, usize::saturating_add),
     }
 }
+
+#[cfg(kani)]
+mod proofs;

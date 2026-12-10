@@ -421,3 +421,33 @@ pub(crate) fn check_bytes(
     }
     Ok(())
 }
+
+/// Add `amount` to the running total `spent`; `true` while the total
+/// stays within `max`.
+///
+/// The total saturates instead of wrapping, so no charge can make it
+/// smaller, and it is updated even when the answer is `false`, so a
+/// refusal reports everything that was asked for. With `max` at
+/// `usize::MAX` (an unbounded budget) every charge succeeds and the
+/// total pins at `usize::MAX` rather than overflowing.
+///
+/// The doctype and parameter-entity budgets both charge through here;
+/// `cargo kani` proves these properties for every input
+/// (`limits/proofs.rs`, `doc/TESTING.md`).
+pub(crate) fn charge(spent: &mut usize, max: usize, amount: usize) -> bool {
+    *spent = spent.saturating_add(amount);
+    *spent <= max
+}
+
+/// The entity nesting depth one reference further in, or `None` once
+/// `depth` has reached `max`: the [`Limits::max_entity_depth`] check.
+///
+/// The result never exceeds `max`, and leaving an entity again is a
+/// pop, so a depth that starts at 0 stays within `0..=max`. Proved by
+/// `cargo kani` (`limits/proofs.rs`).
+pub(crate) const fn enter_entity(depth: usize, max: usize) -> Option<usize> {
+    if depth >= max { None } else { Some(depth + 1) }
+}
+
+#[cfg(kani)]
+mod proofs;

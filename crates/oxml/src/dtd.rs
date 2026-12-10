@@ -272,7 +272,8 @@ fn is_limit(reason: &'static str) -> bool {
     !matches!(error_kind(reason), crate::ErrorKind::MalformedDtd(_))
 }
 
-/// Add `bytes` to a running total and refuse once it passes `max`.
+/// Add `bytes` to a running total and refuse once it passes `max`;
+/// the arithmetic is [`crate::limits::charge`], proved by `cargo kani`.
 fn charge(
     spent: &mut usize,
     max: usize,
@@ -280,11 +281,11 @@ fn charge(
     at: usize,
     reason: &'static str,
 ) -> Result<(), DtdError> {
-    *spent = spent.saturating_add(bytes);
-    if *spent > max {
-        return Err((at, reason));
+    if crate::limits::charge(spent, max, bytes) {
+        Ok(())
+    } else {
+        Err((at, reason))
     }
-    Ok(())
 }
 
 impl<'a> DtdParser<'a> {
@@ -1685,7 +1686,8 @@ fn check_att_value<'n>(
         *rest = after;
         if let Some(inner) = default_reference_text(name, offset, dtd, walk)? {
             // The bottom frame is the default, not an entity.
-            if walk.stack.len() > walk.max_depth {
+            let depth = walk.stack.len().saturating_sub(1);
+            if crate::limits::enter_entity(depth, walk.max_depth).is_none() {
                 return Err((offset, LIMIT_ENTITY));
             }
             check_no_lt(inner, offset)?;
@@ -1882,6 +1884,29 @@ mod tests {
     /// Parse `doc` as a doctype under `limits`, keeping the reason.
     fn doctype(doc: &str, limits: &Limits) -> Result<Dtd, DtdError> {
         DtdParser::with_limits(doc, 0, limits).parse_doctype()
+    }
+
+    #[test]
+    fn an_attlist_default_nests_exactly_max_entity_depth_entities() {
+        // Pins the walk's boundary: `max_entity_depth` entities deep is
+        // accepted and one more is refused, as in content.
+        use core::fmt::Write as _;
+        let chain = |n: usize| {
+            let mut doc = String::from("<!DOCTYPE r [<!ENTITY e0 'x'>");
+            for k in 1..n {
+                let _ = write!(doc, "<!ENTITY e{k} '&e{};'>", k - 1);
+            }
+            doc + &format!("<!ATTLIST r a CDATA '&e{};'>]>", n - 1)
+        };
+        let limits = Limits {
+            max_entity_depth: 3,
+            ..Limits::default()
+        };
+        assert!(doctype(&chain(3), &limits).is_ok());
+        assert_eq!(
+            doctype(&chain(4), &limits).map(|_| ()).unwrap_err().1,
+            LIMIT_ENTITY
+        );
     }
 
     #[test]

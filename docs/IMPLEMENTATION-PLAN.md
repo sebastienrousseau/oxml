@@ -65,7 +65,8 @@ WP-SEC4, WP-SEC5), oxml's M11 files and a fix for qualified names with
 an empty part, found by the parse round-trip fuzzer after the advisory
 merge (#121). F77, the streaming reader's unbounded name table, was
 published as advisory GHSA-jxm2-mmgm-ggm5. Three downstream crates now
-pin `oxml = "=0.0.22"` and are released. WP-PERF1 has started.
+pin `oxml = "=0.0.22"` and are released. WP-PERF1 has started, and
+the Kani harnesses run weekly.
 
 | Measure | Value | How it was measured |
 | --- | --- | --- |
@@ -93,12 +94,12 @@ pin `oxml = "=0.0.22"` and are released. WP-PERF1 has started.
 | M10 (WP-F1, WP-R2, WP-W5, WP-P2, WP-SC5) | DONE | released in 0.0.20 | Delete the superseded `doc/ROADMAP.md` files after 2027-03-04 |
 | M10 / WP-SC1 unused registry token | PARTIAL | `CARGO_REGISTRY_TOKEN` deleted from all 7 crate repositories | Owner revokes the token on crates.io; F68 changelog wording |
 | Security release / WP-SEC1 to WP-SEC5 | DONE | released in 0.0.21 and 0.0.22 | Nothing |
-| Security release / WP-SEC6 disclosure, then proofs | PARTIAL | both advisories published; `SECURITY.md` names the support period (2026-12-10); Kani harnesses in progress | CVE IDs, RUSTSEC merges (#3732, #3737), the weekly Kani job |
+| Security release / WP-SEC6 disclosure, then proofs | PARTIAL | both advisories published; `SECURITY.md` names the support period; 9 Kani harnesses for the doctype, parameter-entity and XPath budgets and the entity depth counter, run weekly by `kani.yml` (#123, 2026-12-10) | CVE IDs, RUSTSEC merges (#3732, #3737); route `parser.rs`'s own entity-depth checks through `limits::enter_entity` after WP-PERF1 |
 | M11 (0.0.21 satellites, 0.0.22 oxml and site) | PARTIAL | the family released at 0.0.22 (VERIFIED) | The site (M8 row) |
 | WP-PERF1 (M12) | IN PROGRESS | started 2026-12-10 on `perf/wp-perf1` | Section 10 |
 | M12 to M17, other items | OPEN | Section 10 | All |
 
-**Next:** land WP-PERF1 and the Kani harnesses, merge the site's 0.0.22
+**Next:** land WP-PERF1, merge the site's 0.0.22
 PR, move ssg, staticdatagen and wiserone to `=0.0.22`, then add the CVE
 IDs to the RUSTSEC entries when GitHub assigns them.
 
@@ -897,10 +898,10 @@ cargo +nightly fuzz run dtd_grammar -- -max_total_time=180
 
 #### WP-SEC6. Disclosure, then proofs
 
-- **State:** PARTIAL (VERIFIED 2026-12-10: GHSA-ccjf-58vf-f66c and GHSA-jxm2-mmgm-ggm5 published; the family and the downstream rss-gen, metadata-gen and sitemap-gen released on 0.0.22; `SECURITY.md` names the support period. CVEs requested, no IDs yet; rustsec/advisory-db#3732 and #3737 open. Not done: the CVE IDs, the RUSTSEC merges, the Kani harnesses and their weekly job, and the site)
+- **State:** PARTIAL (VERIFIED 2026-12-10: GHSA-ccjf-58vf-f66c and GHSA-jxm2-mmgm-ggm5 published; the family and the downstream rss-gen, metadata-gen and sitemap-gen released on 0.0.22; `SECURITY.md` names the support period; 9 Kani harnesses run weekly (#123). CVEs requested, no IDs yet; rustsec/advisory-db#3732 and #3737 open. Not done: the CVE IDs, the RUSTSEC merges, the site, and `parser.rs`'s entity-depth checks under the proved counter)
 - **Problem:** F69 and F70 were live in a published release; F89 (no Kani); no published support period for CRA evidence.
 - **Change:** disclosure through a GitHub security advisory and a RUSTSEC request; the family releases in lockstep; Kani harnesses for `Budget::charge` (no overflow, monotone) and for the entity depth counter, run weekly; `SECURITY.md` states a support period (the latest 0.0.x line).
-- **Files:** `SECURITY.md`, Kani harnesses for `limits.rs` and `dtd.rs`, a weekly workflow in `.github/workflows/`.
+- **Files:** `SECURITY.md`, Kani harnesses for `limits.rs` and `dtd.rs`, a weekly workflow in `.github/workflows/`. As built: no `Budget` type lives in `limits.rs`; the doctype and parameter-entity budgets of `dtd.rs` charge through `limits::charge` and the `ATTLIST` default walk checks depth through `limits::enter_entity` (`crates/oxml/src/limits/proofs.rs`), and `XPath`'s `Budget::charge` is proved in `crates/oxml/src/xpath/budget/proofs.rs`; `.github/workflows/kani.yml`. `parser.rs` still checks entity depth in place.
 - **Interface:** none.
 
 ```sh
