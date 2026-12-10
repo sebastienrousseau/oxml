@@ -58,8 +58,8 @@ one is listed as not done, however close it feels.
 | XXE | Structurally impossible | No file or socket code exists | ✅ |
 | Line coverage | ≥95% | **96.8%**, gated | ✅ |
 | Conformance | Published with denominator | **100% of 2,557 decided; 98.9% of 2,585 reach a decision** | ✅ |
-| Allocations per node | ≤2 | **0.50** | ✅ |
-| Throughput | <100 ms at load | **Ratios measured, absolute still not** — `benches/comparison.rs` reports 0.089× `quick-xml` (events) and 0.319× `roxmltree` (tree), stable to 3–5% under 10 CPU hogs and gated at 15%. MB/s still needs a quiet machine; `scripts/record-throughput.sh` refuses above 0.20 load per core and has never yet been able to record | 🟡 |
+| Allocations per node | ≤2 | **0.01** | ✅ |
+| Throughput | <100 ms at load | **Ratios measured, absolute still not** — `benches/comparison.rs` reports 0.29× `quick-xml` (events) and 0.95× `roxmltree` (tree) on x86_64 since WP-PERF1 (0.089× and 0.319× on aarch64 before it), stable to 3–5% under 10 CPU hogs and gated at 15%. MB/s still needs a quiet machine; `scripts/record-throughput.sh` refuses above 0.20 load per core and has never yet been able to record | 🟡 |
 | XPath 1.0 | Complete | **All 13 axes and all 27 functions**, namespaces resolved | ✅ |
 | Documentation | House style, all 6 crates | READMEs, `doc/`, examples, FAQs across all six | ✅ |
 | Streaming | An entry point | **`stream::Reader`**, same scanner as the tree parser. `new` holds 89% less at peak; `from_reader` holds a bounded 34,722 bytes whatever the document's size | ✅ |
@@ -76,8 +76,9 @@ processing-instruction targets, name validity and comment termination
 are enforced without being restated.
 
 **Owned input.** `Document` owns its text and character data is
-`(start, len)` ranges into it, so **0.50 allocations per node** —
-down from 4.13 when counting began, via 1.13. Fewer than one per node
+`(start, len)` ranges into it, and a start tag's attribute lists are
+kept between elements, so **0.01 allocations per node** — down from
+4.13 when counting began, via 1.13 and 0.50. Fewer than one per node
 means most nodes cost none. No lifetime parameter on `Document`: see
 [adr/0007](adr/0007-owned-strings-for-now.md) for why that mattered
 more than it looks, and [design/owned-input.md](design/owned-input.md)

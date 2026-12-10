@@ -71,10 +71,11 @@ does not depend on machine load:
 
 | Measurement | Value |
 |---|---|
-| Allocations per node | **0.50** (8,076 for 16,004 nodes) |
-| Allocations for a 1 MB text node | **17** |
+| Allocations per node | **0.01** (80 for 16,004 nodes) |
+| Allocations per event, `stream::Reader` | **2.13** (34,053 for 16,002 events) |
+| Allocations for a 1 MB text node | **19** |
 
-Both are held to a ceiling by `crates/oxml/tests/allocations.rs`, which
+Each is held to a ceiling by `crates/oxml/tests/allocations.rs`, which
 counts with a wrapping global allocator. The two measurements are
 serialised behind a mutex: the counter is global, and when they ran
 concurrently they reported each other's allocations and agreed on a
@@ -86,9 +87,20 @@ its input: text nodes, comments and attribute values are `(start,
 len)` ranges into it, so a document that expands no entities allocates
 nothing at all for its character data.
 
+The step to 0.01 (WP-PERF1) is the start tag's attribute lists, as
+written and as resolved, kept in the parser's state between elements
+rather than allocated for every element that has an attribute: two
+allocations per such element, 8,000 of the 8,080.
+
 What is left is the arenas themselves — the node, child, attribute and
 name vectors — which grow by doubling and so cost a handful of
 allocations for the whole document rather than one per node.
+
+An owned `stream::Event` owns its names and text, so the reader cannot
+reach zero: on the same corpus the eight events of each item own 17
+strings and vectors between them, 2.13 per event, and that is the
+measured figure. It was 2.75 while the reader also copied each open
+element's name and allocated an attribute list per start tag.
 
 ## Running them
 
@@ -147,8 +159,46 @@ cargo bench --bench comparison
 cargo bench --bench comparison -- --check   # fail on regression
 ```
 
-Recorded 2026-08-26, 6-core Mac17,5, rustc 1.98.0, 855 KB catalogue,
-median of six runs at load averages between 8 and 15:
+Recorded 2026-12-10 after WP-PERF1, on an x86_64 AMD Ryzen AI 9 HX
+370 (24 threads; Zen 5 and Zen 5c cores), Linux 7.3, rustc 1.98.0,
+855 KB catalogue. Each run pinned to one Zen 5 core
+(`taskset -c 2`) so the two arms always shared a core type, the
+0.0.22 binary and this one run alternately, seven runs each, at load
+averages between 4.1 and 4.9 on 24 threads. The median of the seven
+reported ratios:
+
+| Group | oxml | Reference | 0.0.22 | After WP-PERF1 |
+|---|---|---|---|---|
+| events, no tree | `oxml::stream` | `quick-xml` | 0.118× | **0.294×** |
+| tree | `oxml::parse` | `roxmltree` | 0.417× | **0.957×** |
+
+Five unpinned runs on the same machine, as `cargo bench --bench
+comparison` runs them, gave medians of 0.117× and 0.429× before and
+0.286× and 0.945× after. The ratios sit higher on this machine than on
+the Mac below even before the change; the comparison that matters is
+the before and after on one machine.
+
+What moved them, each change measured on its own:
+
+| Change | events | tree |
+|---|---|---|
+| One pass for the line-ending search, the `Char` check and the `<` count, eight bytes at a time (SWAR on `u64`, safe code) | 0.118× → 0.135× | 0.42× → 0.63× |
+| The end of a text run and `]]>` found in one scan | 0.133× → 0.15× | 0.62× → 0.66× |
+| ASCII names read by table; a `QName` split once | 0.15× → 0.17× | 0.66× → 0.90× |
+| No construct probe on a complete document; one buffer for open element names | 0.165× → 0.19× | unchanged |
+| The parser's state lent by reference, not moved in and out per event | 0.19× → 0.23× | unchanged |
+| Attribute lists kept between elements | unchanged | unchanged |
+| The readers prepare once per event, not twice | 0.228× → 0.231× | unchanged |
+| A repeated name found by its spelling (64-slot cache) | 0.23× → 0.29× | 0.90× → 0.95× |
+
+Each row compares the build before the change and the build after it,
+interleaved, three or four runs each. The same unchanged code measured
+up to 4% apart in two builds, which is the layout noise of these
+figures: a row inside that is not an effect.
+
+The earlier figures, recorded 2026-08-26 on a 6-core Mac17,5, rustc
+1.98.0, the same catalogue, median of six runs at load averages
+between 8 and 15:
 
 | Group | oxml | Reference | Ratio |
 |---|---|---|---|

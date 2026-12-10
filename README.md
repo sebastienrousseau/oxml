@@ -257,7 +257,7 @@ what it will be.
 
 - **All 2,557** decided W3C conformance tests pass, with
   98.9% of the 2,585-test suite reaching a decision and **zero panics**
-- 684 tests and 35 doctests; line coverage gated at a 95% floor in CI
+- 700 tests and 35 doctests; line coverage gated at a 95% floor in CI
 - Eight fuzz targets, Miri, property tests, and a feature powerset build
 
 **Not here:** XSD validation (that is [`xmlschema`](https://github.com/sebastienrousseau/xmlschema)),
@@ -984,7 +984,7 @@ Honestly:
 - **Raw streaming speed is what you are buying.**
   `stream::Reader::from_reader` reads from any `BufRead` and holds a
   bounded amount, so size is no longer the obstacle — but reading a
-  document as events is about 1.9 times *slower* than parsing it into
+  document as events is about 1.7 times *slower* than parsing it into
   a tree here, because an event owns its text. `quick-xml` is faster
   at this and stays the right tool when throughput is the point.
 - **You need XPath 2.0 or 3.1.** oxml implements 1.0.
@@ -997,7 +997,7 @@ Honestly:
 ## Development
 
 ```bash
-cargo test --workspace --all-features   # 684 tests, plus 35 doctests
+cargo test --workspace --all-features   # 700 tests, plus 35 doctests
 cargo test --no-default-features
 cargo clippy --all-targets --all-features -- -D warnings
 cargo fmt --all --check
@@ -1057,18 +1057,24 @@ In summary:
 #### Is it faster than quick-xml or roxmltree?
 
 No, and the README will say so until it is. Measured against each on
-the job it actually does, on the same 855 KB document:
+the job it actually does, on the same 855 KB document (x86_64, the
+median of seven paired runs; the conditions are in
+[doc/BENCHMARKS.md](https://github.com/sebastienrousseau/oxml/blob/main/doc/BENCHMARKS.md)):
 
 | | oxml | reference | ratio |
 |---|---|---|---|
-| Events, no tree | `oxml::stream` | `quick-xml` | **0.09×** |
-| Tree | `oxml::parse` | `roxmltree` | **0.32×** |
+| Events, no tree | `oxml::stream` | `quick-xml` | **0.29×** |
+| Tree | `oxml::parse` | `roxmltree` | **0.95×** |
 
-So `quick-xml` reads events about eleven times faster, and
-`roxmltree` builds a tree about three times faster. The gap is
-allocation and copying: `oxml` performs about 0.50 allocations per
-node where a borrowed design performs almost none, and it copies the
-input once so the document can own it.
+So `quick-xml` reads events about three and a half times faster, and
+`roxmltree` builds a tree about as fast. In 0.0.22 they were 0.09×
+and 0.32×; since then the four passes the parser made over the input
+before scanning it have become one, eight bytes at a time, and a
+repeated name is no longer resolved from scratch. What is left of the events
+gap is mostly ownership: an `Event` owns its names and text, so every
+event allocates (2.13 allocations per event on the corpus
+`tests/allocations.rs` measures), where `quick-xml` lends slices of
+its buffer.
 
 Reproduce it with `cargo bench --bench comparison`. Both crates are
 dev-dependencies, so this is a measurement you can rerun rather than a
@@ -1097,7 +1103,7 @@ the construct in hand. A 185 KB document and a 1,929 KB one both held
 34,722 bytes, so size is bounded by the largest single construct
 rather than by the file.
 
-What it is not is *faster*. Reading as events costs about 1.9 times
+What it is not is *faster*. Reading as events costs about 1.7 times
 what parsing into a tree costs, because an event owns its text where
 the tree keeps ranges into input it already holds. Streaming here
 trades time for memory. If throughput is what you mean by streaming,
@@ -1218,7 +1224,7 @@ example.
 
 #### How much memory does a document take?
 
-Measured at **0.50 allocations per node** — 8,076 allocations for a
+Measured at **0.01 allocations per node** — 80 allocations for a
 16,004-node document, counted with a wrapping global allocator over the
 whole of `parse` and divided by `Document::len()`. A test holds that
 figure to a ceiling, so it cannot drift upward unnoticed.
@@ -1236,9 +1242,11 @@ entities allocates nothing at all for its character data. Names had
 already stopped allocating — they are slices of the input until
 interning, and a repeated name costs a map probe.
 
-Fewer than one allocation per node means most nodes cost none: what
-remains is the arenas themselves, which grow by doubling and so cost a
-handful of allocations for the whole document.
+The step from 0.50 to 0.01 is the start tag's attribute lists, as
+written and as resolved, being kept between elements rather than
+allocated for each element that has an attribute. What remains is the
+arenas themselves, which grow by doubling and so cost a handful of
+allocations for the whole document.
 
 The trade is one copy of the input, because the document owns the
 decoded and line-ending-normalised text rather than borrowing yours.

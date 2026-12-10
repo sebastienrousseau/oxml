@@ -20,8 +20,9 @@ already have in memory. The move is mostly mechanical.
   input and stores ranges into that, so `Document` has no lifetime
   parameter and outlives whatever you parsed from — which is also what
   lets `parse_bytes` decode UTF-16, where there is no caller string to
-  borrow. The measured cost is **0.50 allocations per node**.
-- **Some throughput**, for the same reason.
+  borrow. The measured cost is **0.01 allocations per node**.
+- **Some throughput**, for the same reason: `oxml::parse` measures
+  0.95× `roxmltree` on the paired benchmark (doc/BENCHMARKS.md).
 
 If your workload is "parse a document, read a few fields, drop it", and
 you do not need queries, `roxmltree` remains the better fit.

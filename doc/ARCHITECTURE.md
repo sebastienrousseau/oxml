@@ -65,7 +65,9 @@ attributes: the measured figure went from **4.13 to 3.13 allocations
 per node** on a 16,002-node document, and interning names by borrowed
 parts took it to **1.13**. Having the document own its input, so text
 nodes, comments and attribute values became ranges into it too, took
-it to **0.50**.
+it to **0.50**, and keeping a start tag's attribute lists between
+elements, rather than allocating two per element with an attribute,
+took it to **0.01**.
 
 Children need the `scratch` stack because a node's children are only
 known to be complete when its end tag arrives; they are copied into
