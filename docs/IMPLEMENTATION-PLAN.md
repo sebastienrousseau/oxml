@@ -57,63 +57,54 @@ instructions only in the rendered artifact, never in the repository copy.
 
 ## 1. Status
 
-### Status on 2026-12-08 (after the oxml 0.0.21 security release)
+### Status on 2026-12-10 (after the family 0.0.22 release)
 
-oxml 0.0.21 is a security-only release. It fixes F69, F70, F71, F73
-and F76 (exponential ATTLIST-default checking, quadratic entity
-expansion, recursive serialiser overflow and the stream's
-duplicate-attribute check), published with advisory
-GHSA-ccjf-58vf-f66c. Because oxml took 0.0.21 for that release, the
-six satellites ship 0.0.21 as the M11 release, which restores
-lockstep; oxml's own M11 files ship in 0.0.22, the next release of
-the whole family. Every milestone from M12 on moves up one release
-(M12 is 0.0.23, M17 is 0.0.28 onward). The plan v5 audit (section 6,
-F69 to F90) re-scored C10 from 9 to 4 and C11 from 6 to 4, so the
-average falls from 6.4 to 5.9.
+The whole family is at 0.0.22, so lockstep is restored. oxml 0.0.22
+ships the plan v5 hardening (WP-SEC1 iterative, F74, F77, F78,
+WP-SEC4, WP-SEC5), oxml's M11 files and a fix for qualified names with
+an empty part, found by the parse round-trip fuzzer after the advisory
+merge (#121). F77, the streaming reader's unbounded name table, was
+published as advisory GHSA-jxm2-mmgm-ggm5. Three downstream crates now
+pin `oxml = "=0.0.22"` and are released. WP-PERF1 has started.
 
 | Measure | Value | How it was measured |
 | --- | --- | --- |
-| Release | oxml 0.0.21 (security only): crates.io 20:00:55 UTC, GitHub release with checksums, SBOM and provenance 20:01:29 UTC, 2026-12-08; signed tag `v0.0.21` on `1afd3e0` | crates.io and GitHub release metadata, 2026-12-08 (VERIFIED) |
-| Advisory | GHSA-ccjf-58vf-f66c, severity high, CWE-407, CWE-674 and CWE-776; affected `>= 0.0.4, <= 0.0.20`, patched 0.0.21; published 20:01:55 UTC. CVE requested, no ID assigned yet. RUSTSEC: rustsec/advisory-db#3732 open | GitHub advisory page; advisory-db pull request, 2026-12-08 (VERIFIED) |
-| Tag signing key | the workstation ED25519 key `SHA256:6ikFVl77...`, added to `.github/allowed_signers` by oxml PR #119 (merged as `1afd3e0`) | signed tag `v0.0.21` and PR #119, 2026-12-08 (VERIFIED) |
-| Lockstep | broken until the satellites follow: oxml at 0.0.21; oxml-json, oxml-wasm, xmlschema, oxml-cli, oxml-lsp, oxml-mcp and the site at 0.0.20 | plan v5 status, 2026-12-08 (VERIFIED); the satellites' release PRs below are still open |
-| Satellite 0.0.21 release PRs | open: oxml-cli #96, oxml-json #53, oxml-lsp #87, oxml-mcp #130, oxml-wasm #97, xmlschema #102, each with the M11 files. oxml-json, xmlschema and oxml-wasm also carry the 0.0.21 prepare commit; oxml-lsp, oxml-cli and oxml-mcp get it once oxml-json and xmlschema 0.0.21 are on crates.io. oxml-lsp #86 (signing key) merged 2026-12-08 21:34 UTC | GitHub pull requests of each repository, 2026-12-08 (VERIFIED) |
-| oxml hygiene | 0 open Dependabot, code-scanning and secret-scanning alerts, issues and PRs; every workflow on `main` (`1afd3e0`) passed; `cargo audit` and `cargo fmt --check` clean | `gh api`, `gh run list`, 2026-12-08 (VERIFIED) |
-| oxml `feat/v0.0.22` (local) | gate all green; carries WP-SEC1 (iterative), F74, F77, F78, WP-SEC4, WP-SEC5, and oxml's WP-SC2 and WP-G2 files | `bash scripts/gate.sh`; `git log --oneline 1afd3e0..feat/v0.0.22` (seven commits, `864c4d0` to `a5063c4`), 2026-12-08 (VERIFIED) |
-| Tests (oxml) | 682 tests and 35 doctests on `feat/v0.0.22`; 669 and 35 at `923fe01`, 675 at 0.0.21 | gate run, 2026-12-08 (VERIFIED); plan v5 for the earlier figures |
-| Fuzzing (oxml) | 9 targets on `feat/v0.0.22` (new: `dtd_grammar`); two 3-minute runs, 1.04M and 1.67M executions, clean; the parse round trip holds on all 1,938 accepted W3C documents | `ls fuzz/fuzz_targets`; local `cargo fuzz` runs, 2026-12-08 (VERIFIED) |
-| Stream memory (F77) | 200,000 unique names: 84 MB before, 1.1 MB after; name table and entity cache bounded at 4,096 entries | local probe on `feat/v0.0.22`, 2026-12-08 (VERIFIED) |
-| Category average | 5.9 / 10 (15 categories; C10 9 to 4, C11 6 to 4); the five-category audit view gives 5.4 | Section 7, re-scored 2026-12-08 at `923fe01` (plan v5); not re-scored after 0.0.21 |
-| crates.io downloads, oxml | 14,858 all time (13,038 at the v5 audit) | `https://crates.io/api/v1/crates/oxml`, 2026-12-08 (VERIFIED) |
-| Complexity backlog (oxml) | 20 functions over a ceiling on `feat/v0.0.22` (22 at plan v4) | `tail -n +2 complexity-baseline.tsv \| grep -c .`, 2026-12-08 (VERIFIED) |
+| Release | oxml 0.0.22: crates.io 12:51 UTC, GitHub release (5 assets: crate, SBOM, checksums, provenance) 12:52 UTC, 2026-12-09; signed tag `v0.0.22` on `84f2b43` | crates.io and GitHub release metadata, 2026-12-10 (VERIFIED) |
+| Satellites | oxml-json 13:56, xmlschema 14:34, oxml-wasm 14:36, oxml-lsp 15:35, oxml-cli 15:37, oxml-mcp 15:40 UTC, 2026-12-09, each pinning `=0.0.22`; oxml-mcp also in the MCP Registry | crates.io API, 2026-12-10 (VERIFIED) |
+| Advisories | GHSA-jxm2-mmgm-ggm5 (F77), Medium, CVSS 5.3, CWE-770, affected `>= 0.0.7, <= 0.0.21`, patched 0.0.22, published 12:52 UTC 2026-12-09; GHSA-ccjf-58vf-f66c as before. Both CVEs requested, no ID assigned. RUSTSEC: rustsec/advisory-db#3732 and #3737 open, both passing lint | GitHub advisory API and advisory-db pull requests, 2026-12-10 (VERIFIED) |
+| Downstream | rss-gen 0.0.15, metadata-gen 0.0.12 and sitemap-gen 0.0.9 released on `=0.0.22` with release pages to the family standard; ssg, staticdatagen and wiserone not yet moved | crates.io and GitHub releases, 2026-12-10 (VERIFIED) |
+| Hygiene, all 7 members | 0 open Dependabot alerts and PRs; every recent `main` run passed; oxml also 0 code-scanning and secret-scanning alerts and 0 issues | `gh api`, `gh run list`, 2026-12-10 (VERIFIED) |
+| Tests (oxml) | 684 tests and 35 doctests | gate run on #121, 2026-12-09 (VERIFIED) |
+| Fuzzing (oxml) | 9 targets; seed `fuzz/seeds/parse/qname-empty-prefix-and-local` from the round-trip finding | `ls fuzz/fuzz_targets`, 2026-12-10 (VERIFIED) |
+| Complexity backlog (oxml) | 19 functions over a ceiling (20 at 0.0.21 prep) | `tail -n +2 complexity-baseline.tsv \| grep -c .`, 2026-12-10 (VERIFIED) |
+| crates.io downloads, oxml | 15,740 all time | `https://crates.io/api/v1/crates/oxml`, 2026-12-10 (VERIFIED) |
+| Category average | 5.9 / 10, not re-scored since plan v5; C10's two CRITICAL findings are fixed and released, so C10 is due a re-score | Section 7 (INFERRED for the re-score) |
 
 | Milestone or work item | State | Evidence | What is left |
 | --- | --- | --- | --- |
-| v1 M0 hygiene (WP-H1, WP-H2, WP-H3) | DONE | 0 Dependabot and 0 vulnerability alerts on all 8 (2026-12-05, VERIFIED) | Nothing |
+| v1 M0 hygiene (WP-H1, WP-H2, WP-H3) | DONE | 0 Dependabot and 0 vulnerability alerts on all 7 crate repositories (2026-12-10, VERIFIED) | Nothing |
 | v1 M1, M3, M5 | DONE | as in plan v1 (WP-M1, WP-T1, WP-R0) | Nothing |
 | v1 M2 XPath proof | PARTIAL | semantics shipped 0.0.10 (WP-X1); no differential harness (F23) | WP-X2, WP-A2 |
 | v1 M4 streaming core | PARTIAL | `Core` at `stream/machine.rs:107` (WP-S1 DONE); no `futures-io` (F27) | WP-S2, WP-P1, WP-B1, WP-A1 |
-| v1 M6 differentiators | PARTIAL | none in `crates/oxml/src` (READ 2026-12-04); D2 option D defers C14N (WP-C1), D30 open | WP-C2 (function registry) |
-| v1 M7 ergonomics | PARTIAL | no `fn graft` (VERIFIED `grep`, 2026-12-04) | WP-E1, WP-E2 |
-| v1 M8 oxmllib.com | PARTIAL | F41 fixed, `SoftwareSourceCode` JSON-LD live; F42 to F49 partly open (section 6) | WP-W0 to WP-W4, WP-W7 |
-| v1 M9 layout, packaging, governance | PARTIAL | split into WP-D2, WP-G2, WP-G3, WP-SC2, WP-SC4, WP-I1, WP-I2, WP-K1; WP-SC2 and WP-G2 done for oxml on `feat/v0.0.22` | All but oxml's WP-SC2 and WP-G2 |
-| M10 (WP-F1, WP-R2, WP-W5, WP-P2, WP-SC5) | DONE | released in 0.0.20 on all 8 members, 2026-12-05 (VERIFIED) | Delete the superseded `doc/ROADMAP.md` files after 2027-03-04 |
-| M10 / WP-SC1 unused registry token | PARTIAL | `CARGO_REGISTRY_TOKEN` deleted from all 7 crate repositories (2026-12-05, VERIFIED) | Owner revokes the token on crates.io; F68 changelog wording |
-| Security release / WP-SEC1 bound DTD entity validation | DONE | bounded in 0.0.21 (`9371835`); iterative on `feat/v0.0.22` (`864c4d0`) | Ship in 0.0.22 |
-| Security release / WP-SEC2 quadratic and unbounded paths | DONE | F71 (`4316073`) and F76 (`1059c92`) in 0.0.21; F77 (`b9c7865`) and F78 (`4c3788b`) on `feat/v0.0.22` | Ship in 0.0.22 |
-| Security release / WP-SEC3 iterative serialiser | DONE | F73 in 0.0.21 (`9ebbb8a`); F74 on `feat/v0.0.22` (`ff44621`) | Ship in 0.0.22 |
-| Security release / WP-SEC4 bounded XPath by default | DONE (breaking) | `feat/v0.0.22` (`51d7401`) | Ship in 0.0.22 |
-| Security release / WP-SEC5 fuzzing that finds this class | DONE | `dtd_grammar` target and parse round trip on `feat/v0.0.22` (`1025819`) | Ship in 0.0.22 |
-| Security release / WP-SEC6 disclosure, then proofs | PARTIAL | GHSA-ccjf-58vf-f66c published; CVE requested; rustsec/advisory-db#3732 open | CVE ID, RUSTSEC merge, Kani proofs (M15), `SECURITY.md` support period |
-| M11 (0.0.21 satellites, 0.0.22 oxml and site) | PARTIAL | oxml's WP-SC2 and WP-G2 on `feat/v0.0.22` (`a5063c4`); six satellite release PRs open with the M11 files | Merge the six satellite PRs; the family 0.0.22 |
-| M12 to M17 | OPEN | Section 10 | All |
+| v1 M6 differentiators | PARTIAL | D2 option D defers C14N (WP-C1), D30 open | WP-C2 (function registry) |
+| v1 M7 ergonomics | PARTIAL | no `fn graft` | WP-E1, WP-E2 |
+| v1 M8 oxmllib.com | PARTIAL | the site still shows 0.0.20; its 0.0.22 and Cloudflare Workers PR (oxmllib.github.io #10) is being updated | Merge #10; WP-W0 to WP-W4, WP-W7 |
+| v1 M9 layout, packaging, governance | PARTIAL | WP-SC2 and WP-G2 shipped in 0.0.22 for the whole family | WP-D2, WP-G3, WP-SC4, WP-I1, WP-I2, WP-K1 |
+| M10 (WP-F1, WP-R2, WP-W5, WP-P2, WP-SC5) | DONE | released in 0.0.20 | Delete the superseded `doc/ROADMAP.md` files after 2027-03-04 |
+| M10 / WP-SC1 unused registry token | PARTIAL | `CARGO_REGISTRY_TOKEN` deleted from all 7 crate repositories | Owner revokes the token on crates.io; F68 changelog wording |
+| Security release / WP-SEC1 to WP-SEC5 | DONE | released in 0.0.21 and 0.0.22 | Nothing |
+| Security release / WP-SEC6 disclosure, then proofs | PARTIAL | both advisories published; `SECURITY.md` names the support period (2026-12-10); Kani harnesses in progress | CVE IDs, RUSTSEC merges (#3732, #3737), the weekly Kani job |
+| M11 (0.0.21 satellites, 0.0.22 oxml and site) | PARTIAL | the family released at 0.0.22 (VERIFIED) | The site (M8 row) |
+| WP-PERF1 (M12) | IN PROGRESS | started 2026-12-10 on `perf/wp-perf1` | Section 10 |
+| M12 to M17, other items | OPEN | Section 10 | All |
 
-**Next:** merge the satellite 0.0.21 release PRs in order (oxml-json,
-xmlschema, oxml-wasm, then oxml-lsp, oxml-cli, oxml-mcp), then release
-the family at 0.0.22, then start WP-PERF1.
+**Next:** land WP-PERF1 and the Kani harnesses, merge the site's 0.0.22
+PR, move ssg, staticdatagen and wiserone to `=0.0.22`, then add the CVE
+IDs to the RUSTSEC entries when GitHub assigns them.
 
 ### Earlier status
 
+- 2026-12-08 (after the 0.0.21 security release): oxml 0.0.21 released with GHSA-ccjf-58vf-f66c (F69, F70, F71, F73, F76); satellites at 0.0.20 pending their 0.0.21 release PRs; `feat/v0.0.22` gate green with the plan v5 hardening.
 - 2026-12-08 (before the release): plan v5 audit at `923fe01` (the 0.0.21 branch merged, not released): 22 new findings, F69 to F90, two of them CRITICAL denials of service (F69, F70) reproduced on default `Limits`; C10 re-scored 9 to 4 and C11 6 to 4; fixes prepared in a private advisory fork.
 - 2026-12-05 (after the 0.0.20 release): plan v4; 0.0.20 (M10) released on all 8 members with signed tags; zero open alerts, issues and PRs and green CI on every `main`; Scorecard 8.2 to 8.3; WP-SC1 left only the owner's token revocation.
 - 2026-12-05 (morning): plan v3, owner's decisions recorded; 0.0.20 release PRs for oxml and oxml-json merged, satellites pending.
@@ -906,7 +897,7 @@ cargo +nightly fuzz run dtd_grammar -- -max_total_time=180
 
 #### WP-SEC6. Disclosure, then proofs
 
-- **State:** PARTIAL (VERIFIED 2026-12-08: GHSA-ccjf-58vf-f66c published 20:01:55 UTC, severity high, CWE-407, CWE-674 and CWE-776, affected `>= 0.0.4, <= 0.0.20`, patched 0.0.21; publishing deleted the temporary private fork. oxml 0.0.21 on crates.io 20:00:55 UTC, GitHub release with checksums, SBOM and provenance 20:01:29 UTC; signed tag on `1afd3e0`, the workstation key added to `.github/allowed_signers` by PR #119. CVE requested, no ID yet; rustsec/advisory-db#3732 open. Not done: the six satellites and the site, ssg's bump (the owner chose not to do it now), Kani proofs, the `SECURITY.md` support period)
+- **State:** PARTIAL (VERIFIED 2026-12-10: GHSA-ccjf-58vf-f66c and GHSA-jxm2-mmgm-ggm5 published; the family and the downstream rss-gen, metadata-gen and sitemap-gen released on 0.0.22; `SECURITY.md` names the support period. CVEs requested, no IDs yet; rustsec/advisory-db#3732 and #3737 open. Not done: the CVE IDs, the RUSTSEC merges, the Kani harnesses and their weekly job, and the site)
 - **Problem:** F69 and F70 were live in a published release; F89 (no Kani); no published support period for CRA evidence.
 - **Change:** disclosure through a GitHub security advisory and a RUSTSEC request; the family releases in lockstep; Kani harnesses for `Budget::charge` (no overflow, monotone) and for the entity depth counter, run weekly; `SECURITY.md` states a support period (the latest 0.0.x line).
 - **Files:** `SECURITY.md`, Kani harnesses for `limits.rs` and `dtd.rs`, a weekly workflow in `.github/workflows/`.
