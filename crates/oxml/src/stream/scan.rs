@@ -16,7 +16,7 @@ use alloc::vec::Vec;
 
 use super::event::BorrowedEvent;
 use crate::error::{Error, ErrorKind, Result};
-use crate::parser::{Parser, Run, SeenAttributes, State, Version};
+use crate::parser::{Parser, RawAttr, Run, SeenAttributes, State, Version};
 use crate::tree::{Chars, ExpandedName};
 use crate::{Document, Limits};
 
@@ -619,7 +619,7 @@ fn resolve(
 /// spelled.
 fn attributes<'a>(
     parser: &mut Parser<'a>,
-    raw_attrs: Vec<(&'a str, Run)>,
+    mut raw_attrs: Vec<RawAttr>,
     element: &str,
     at: usize,
 ) -> Result<Vec<(ExpandedName, Cow<'a, str>)>> {
@@ -627,7 +627,9 @@ fn attributes<'a>(
     // The tree parser's check, so a wide element costs a set lookup per
     // attribute rather than a scan of every earlier one.
     let mut seen = SeenAttributes::default();
-    for (raw, value) in raw_attrs {
+    let input = parser.input;
+    for attr in raw_attrs.drain(..) {
+        let (raw, value) = (attr.name(input), attr.value);
         if raw == "xmlns" || raw.starts_with("xmlns:") {
             continue;
         }
@@ -654,6 +656,7 @@ fn attributes<'a>(
         attributes
             .push((name, attribute_value(parser.input, &value, tokenized)));
     }
+    parser.st.attrs = raw_attrs;
     Ok(attributes)
 }
 

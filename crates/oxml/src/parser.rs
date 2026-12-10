@@ -319,6 +319,34 @@ pub(crate) struct State {
     /// 20,000 references under 800 bindings took 711 ms, and nothing
     /// in `Limits` bounded it.
     pub(crate) entity_cache: BTreeSet<(String, u64)>,
+    /// A start tag's attributes as written, kept between start tags so
+    /// that reading one allocates no list. Empty between start tags,
+    /// and never longer than `max_attributes_per_element`, which
+    /// [`Parser::parse_attributes`] checks before each push.
+    pub(crate) attrs: Vec<RawAttr>,
+    /// A start tag's attributes resolved to names and values, kept for
+    /// the same reason and bounded the same way.
+    pub(crate) resolved: Vec<(NameId, Chars)>,
+}
+
+/// An attribute as a start tag wrote it: where its name is in the
+/// text, and its value.
+///
+/// The name is a range rather than a `&str` so the list can be kept in
+/// [`State`] between start tags, across the texts the streaming reader
+/// lends its parser.
+#[derive(Debug)]
+pub(crate) struct RawAttr {
+    at: usize,
+    len: usize,
+    pub(crate) value: Run,
+}
+
+impl RawAttr {
+    /// The attribute's name, in the text it was read from.
+    pub(crate) fn name<'a>(&self, input: &'a str) -> &'a str {
+        input.get(self.at..self.at + self.len).unwrap_or_default()
+    }
 }
 
 impl State {
@@ -340,6 +368,8 @@ impl State {
             entity_budget: limits.max_entity_expansion,
             standalone,
             entity_cache: BTreeSet::new(),
+            attrs: Vec::new(),
+            resolved: Vec::new(),
         }
     }
 }
@@ -670,7 +700,7 @@ pub(crate) struct StartTag<'a> {
     /// The element's name, as written.
     pub(crate) qname: &'a str,
     /// Attributes, as written, with entities resolved in the values.
-    pub(crate) raw_attrs: Vec<(&'a str, Run)>,
+    pub(crate) raw_attrs: Vec<RawAttr>,
     /// Namespaces this tag declares, as `(prefix, uri)`.
     pub(crate) declared: Vec<(String, String)>,
     /// Whether the tag closed itself.
@@ -1015,13 +1045,14 @@ impl<'a> Parser<'a> {
     pub(crate) fn bind_namespaces(
         &mut self,
         element: &str,
-        raw_attrs: &[(&'a str, Run)],
+        raw_attrs: &[RawAttr],
     ) -> Result<Vec<(String, String)>> {
         let mut declared: Vec<(String, String)> = Vec::new();
         // Copied out so resolving a run does not borrow `self` while
         // the loop binds into `self.st.ns`.
         let input = self.input;
-        for (name, run) in raw_attrs {
+        for attr in raw_attrs {
+            let (name, run) = (attr.name(input), &attr.value);
             let Some(prefix) = declared_prefix(name) else {
                 continue;
             };
@@ -1031,7 +1062,7 @@ impl<'a> Parser<'a> {
             // `<a xmlns:p="u1" xmlns:p="u2"/>` can be caught.
             if declared.iter().any(|(p, _)| p == prefix) {
                 return Err(Error::new(
-                    ErrorKind::DuplicateAttribute((*name).to_owned()),
+                    ErrorKind::DuplicateAttribute(name.to_owned()),
                     self.pos,
                 ));
             }
@@ -1155,15 +1186,16 @@ impl<'a> Parser<'a> {
     fn resolve_attributes(
         &mut self,
         qname: &str,
-        raw_attrs: Vec<(&'a str, Run)>,
+        mut raw_attrs: Vec<RawAttr>,
         tag_start: usize,
     ) -> Result<ResolvedAttributes> {
-        let mut resolved: Vec<(NameId, Chars)> =
-            Vec::with_capacity(raw_attrs.len());
+        let mut resolved = core::mem::take(&mut self.st.resolved);
+        resolved.clear();
         let mut seen = SeenAttributes::default();
         let input = self.input;
         let mut id_values: Vec<String> = Vec::new();
-        for (raw, run) in raw_attrs {
+        for attr in raw_attrs.drain(..) {
+            let (raw, run) = (attr.name(input), attr.value);
             if raw == "xmlns" || raw.starts_with("xmlns:") {
                 continue;
             }
@@ -1193,6 +1225,7 @@ impl<'a> Parser<'a> {
             let value = self.store_attribute_value(qname, raw, &run);
             resolved.push((an, value));
         }
+        self.st.attrs = raw_attrs;
 
         Ok((resolved, id_values))
     }
@@ -1235,7 +1268,7 @@ impl<'a> Parser<'a> {
     fn attach_attributes(
         &mut self,
         node: NodeId,
-        resolved: Vec<(NameId, Chars)>,
+        mut resolved: Vec<(NameId, Chars)>,
         id_values: Vec<String>,
         declared: Vec<(String, String)>,
     ) {
@@ -1244,13 +1277,14 @@ impl<'a> Parser<'a> {
         // consecutively, so they are already contiguous in `attr_ids`
         // and need no scratch buffer.
         let start = self.st.doc.attr_ids.len();
-        for (name, value) in resolved {
+        for (name, value) in resolved.drain(..) {
             let id = self
                 .st
                 .doc
                 .push_detached(NodeData::Attr { name, value }, node);
             self.st.doc.attr_ids.push(id);
         }
+        self.st.resolved = resolved;
         for value in id_values {
             // Two elements sharing an ID makes the document invalid,
             // which this parser does not enforce. `id()` still has to
@@ -1764,6 +1798,8 @@ impl<'a> Parser<'a> {
             entity_budget: self.st.entity_budget,
             standalone: self.st.standalone,
             entity_cache: core::mem::take(&mut self.st.entity_cache),
+            attrs: Vec::new(),
+            resolved: Vec::new(),
         };
         let result = Parser {
             input: text,
@@ -1926,8 +1962,9 @@ impl<'a> Parser<'a> {
         Ok((target, data))
     }
 
-    fn parse_attributes(&mut self) -> Result<Vec<(&'a str, Run)>> {
-        let mut out = Vec::new();
+    fn parse_attributes(&mut self) -> Result<Vec<RawAttr>> {
+        let mut out = core::mem::take(&mut self.st.attrs);
+        out.clear();
         loop {
             self.skip_whitespace();
             if self.pos >= self.bytes.len() {
@@ -1937,7 +1974,8 @@ impl<'a> Parser<'a> {
             if b == b'>' || b == b'/' {
                 return Ok(out);
             }
-            let name = self.parse_name()?;
+            let at = self.pos;
+            let len = self.parse_name()?.len();
             self.skip_whitespace();
             if !self.peek_is(b'=') {
                 return Err(Error::new(
@@ -1968,7 +2006,7 @@ impl<'a> Parser<'a> {
             if out.len() >= self.st.limits.max_attributes_per_element {
                 return Err(Error::new(ErrorKind::TooManyAttributes, self.pos));
             }
-            out.push((name, value));
+            out.push(RawAttr { at, len, value });
         }
     }
 
