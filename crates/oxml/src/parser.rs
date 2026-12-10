@@ -240,8 +240,38 @@ pub(crate) struct Parser<'a> {
     pub(crate) input: &'a str,
     pub(crate) bytes: &'a [u8],
     pub(crate) pos: usize,
-    /// Boxed so the streaming reader can lend it to a parser per event
-    /// by moving a pointer.
+    /// What the parse carries from one construct to the next, held by
+    /// reference.
+    ///
+    /// The streaming reader makes a parser for every event over the
+    /// state it keeps between them. When the parser held that state by
+    /// value, every event moved it in and out again -- the arena, the
+    /// namespace stack, the name table, the DTD and the limits, some
+    /// 650 bytes each way, plus the empty values left behind -- and
+    /// that cost the reader about a sixth of its time.
+    pub(crate) st: &'a mut State,
+    /// Where external content comes from, if anywhere.
+    ///
+    /// Never a file or a socket: the caller supplies it, so the parser
+    /// performs no I/O whatever this is.
+    pub(crate) external: &'a dyn crate::external::ExternalSource,
+    /// How many entity replacement texts are being parsed above this
+    /// one, so a self-referential entity terminates.
+    pub(crate) entity_depth: usize,
+    /// Whether this parser only checks an entity's replacement text.
+    ///
+    /// Such a parse is thrown away, so an internal entity referenced
+    /// in its content is checked (once, through `entity_cache`) but
+    /// not expanded: each internal entity must be well-formed on its
+    /// own, and expanding it again here charged the expansion budget
+    /// once more for every level of nesting.
+    pub(crate) validating: bool,
+}
+
+/// What a parse carries from one construct to the next.
+pub(crate) struct State {
+    /// The arena being built. Boxed so the streaming reader can swap
+    /// in an empty one by moving a pointer.
     pub(crate) doc: Box<Document>,
     pub(crate) ns: Namespaces,
     /// How many elements are currently open. Bounded by
@@ -265,11 +295,6 @@ pub(crate) struct Parser<'a> {
     /// scan of the table; the few sharing a local part are compared on
     /// their namespace.
     pub(crate) name_index: alloc::collections::BTreeMap<String, Vec<u32>>,
-    /// Where external content comes from, if anywhere.
-    ///
-    /// Never a file or a socket: the caller supplies it, so the parser
-    /// performs no I/O whatever this is.
-    pub(crate) external: &'a dyn crate::external::ExternalSource,
     /// Characters of entity expansion still permitted **for the whole
     /// document**.
     ///
@@ -279,9 +304,6 @@ pub(crate) struct Parser<'a> {
     /// times at depth one produced 100 MB from 100 KB of input while
     /// every individual expansion stayed within its allowance.
     pub(crate) entity_budget: usize,
-    /// How many entity replacement texts are being parsed above this
-    /// one, so a self-referential entity terminates.
-    pub(crate) entity_depth: usize,
     /// Whether the document said `standalone="yes"`.
     ///
     /// When it did, an entity declared outside the internal subset may
@@ -297,14 +319,38 @@ pub(crate) struct Parser<'a> {
     /// 20,000 references under 800 bindings took 711 ms, and nothing
     /// in `Limits` bounded it.
     pub(crate) entity_cache: BTreeSet<(String, u64)>,
-    /// Whether this parser only checks an entity's replacement text.
-    ///
-    /// Such a parse is thrown away, so an internal entity referenced
-    /// in its content is checked (once, through `entity_cache`) but
-    /// not expanded: each internal entity must be well-formed on its
-    /// own, and expanding it again here charged the expansion budget
-    /// once more for every level of nesting.
-    pub(crate) validating: bool,
+}
+
+impl State {
+    /// The state at the start of a document.
+    pub(crate) fn new(
+        doc: Document,
+        limits: Limits,
+        version: Version,
+        standalone: bool,
+    ) -> Self {
+        Self {
+            doc: Box::new(doc),
+            ns: Namespaces::default(),
+            depth: 0,
+            limits,
+            dtd: None,
+            version,
+            name_index: alloc::collections::BTreeMap::new(),
+            entity_budget: limits.max_entity_expansion,
+            standalone,
+            entity_cache: BTreeSet::new(),
+        }
+    }
+}
+
+impl core::fmt::Debug for State {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("State")
+            .field("depth", &self.depth)
+            .field("version", &self.version)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Parse an XML document.
@@ -707,29 +753,26 @@ fn parse_normalized(
     // attribute values, comments, even the DTD -- so a per-construct
     // check would have to be repeated in a dozen places and would be
     // forgotten in the thirteenth.
+    // The arena is sized from the count of `<`, made in the same pass
+    // as the checks. Every element, comment and processing instruction
+    // begins with `<`, and text nodes are bounded by them.
+    let mut st = State::new(
+        Document::with_capacity(arena_capacity(markup, &limits)),
+        limits,
+        version,
+        declared_standalone(input),
+    );
     let mut p = Parser {
         input,
         bytes: input.as_bytes(),
         pos: 0,
-        // Sized from the count of `<`, made in the same pass as the
-        // checks. Every element, comment and processing instruction
-        // begins with `<`, and text nodes are bounded by them.
-        doc: Box::new(Document::with_capacity(arena_capacity(markup, &limits))),
-        name_index: alloc::collections::BTreeMap::new(),
+        st: &mut st,
         external,
-        ns: Namespaces::default(),
-        depth: 0,
-        limits,
-        dtd: None,
-        version,
-        entity_budget: limits.max_entity_expansion,
         entity_depth: 0,
-        standalone: declared_standalone(input),
-        entity_cache: BTreeSet::new(),
         validating: false,
     };
     p.parse_document()?;
-    Ok(*p.doc)
+    Ok(*st.doc)
 }
 
 type ResolvedAttributes = (Vec<(NameId, Chars)>, Vec<String>);
@@ -742,8 +785,8 @@ enum ChildStep {
 
 impl<'a> Parser<'a> {
     fn parse_document(&mut self) -> Result<()> {
-        let root = self.doc.root();
-        let mark = self.doc.scratch_mark();
+        let root = self.st.doc.root();
+        let mark = self.st.doc.scratch_mark();
         self.skip_prolog()?;
 
         let mut seen_root = false;
@@ -783,7 +826,7 @@ impl<'a> Parser<'a> {
         }
 
         if seen_root {
-            self.doc.finish_children(root, mark);
+            self.st.doc.finish_children(root, mark);
             Ok(())
         } else {
             Err(Error::new(ErrorKind::NoRootElement, self.pos))
@@ -832,12 +875,12 @@ impl<'a> Parser<'a> {
         let mut p = crate::dtd::DtdParser::with_limits(
             self.input,
             self.pos,
-            &self.limits,
+            &self.st.limits,
         )
         // So an external parameter entity the caller supplied can be
         // read. Without this the DTD parser sees no source at all and
         // `%pExternal;` pulls in nothing.
-        .with_external(self.external, self.version);
+        .with_external(self.external, self.st.version);
         match p.parse_doctype() {
             Ok(mut dtd) => {
                 self.pos = p.pos;
@@ -858,7 +901,7 @@ impl<'a> Parser<'a> {
                 // eagerly rejected a valid document whose unreferenced
                 // entity had no `encoding` -- a rule that only applies
                 // to content you actually read.
-                self.dtd = Some(dtd);
+                self.st.dtd = Some(dtd);
                 Ok(())
             }
             Err((offset, reason)) => {
@@ -874,18 +917,19 @@ impl<'a> Parser<'a> {
         dtd: &mut crate::dtd::Dtd,
         content: &str,
     ) -> Result<()> {
-        self.limits.check_document(content.len(), self.pos)?;
+        self.st.limits.check_document(content.len(), self.pos)?;
         if self
+            .st
             .limits
             .max_dtd_bytes
             .is_some_and(|max| content.len() > max)
         {
             return Err(Error::new(ErrorKind::DtdTooLarge, self.pos));
         }
-        let version = entity_version(content, self.version);
+        let version = entity_version(content, self.st.version);
         let normalized = normalize_line_endings(content, version);
         check_text_decl_position(&normalized, self.pos)?;
-        check_text_decl(&normalized, self.version, self.pos)?;
+        check_text_decl(&normalized, self.st.version, self.pos)?;
         let body = strip_text_decl(&normalized);
         // Judged by **both** versions, and it has to
         // be both.
@@ -903,7 +947,7 @@ impl<'a> Parser<'a> {
         // documents the suite calls not well-formed.
         if let Some((_, c)) = body.char_indices().find(|(_, c)| {
             !is_literal_char_for(*c, version)
-                || !is_literal_char_for(*c, self.version)
+                || !is_literal_char_for(*c, self.st.version)
         }) {
             return Err(Error::new(ErrorKind::IllegalCharacter(c), self.pos));
         }
@@ -916,8 +960,9 @@ impl<'a> Parser<'a> {
         body: &str,
         version: Version,
     ) -> Result<()> {
-        let mut sub = crate::dtd::DtdParser::with_limits(body, 0, &self.limits)
-            .with_external(self.external, version);
+        let mut sub =
+            crate::dtd::DtdParser::with_limits(body, 0, &self.st.limits)
+                .with_external(self.external, version);
         // Which names arrive from out here, so that
         // `standalone="yes"` can refuse them. Taken as
         // a before-and-after rather than threaded
@@ -944,12 +989,12 @@ impl<'a> Parser<'a> {
     fn parse_element(&mut self, parent: NodeId) -> Result<()> {
         // Checked on entry so the frame that would overflow is never
         // pushed. See `crate::MAX_DEPTH`.
-        if self.depth >= self.limits.max_depth {
+        if self.st.depth >= self.st.limits.max_depth {
             return Err(Error::new(ErrorKind::DepthLimitExceeded, self.pos));
         }
-        self.depth += 1;
+        self.st.depth += 1;
         let result = self.parse_element_inner(parent);
-        self.depth -= 1;
+        self.st.depth -= 1;
         result
     }
 
@@ -974,7 +1019,7 @@ impl<'a> Parser<'a> {
     ) -> Result<Vec<(String, String)>> {
         let mut declared: Vec<(String, String)> = Vec::new();
         // Copied out so resolving a run does not borrow `self` while
-        // the loop binds into `self.ns`.
+        // the loop binds into `self.st.ns`.
         let input = self.input;
         for (name, run) in raw_attrs {
             let Some(prefix) = declared_prefix(name) else {
@@ -998,6 +1043,7 @@ impl<'a> Parser<'a> {
             // elsewhere, which is how two attributes come to share one
             // expanded name. Binding the raw value hid that.
             let tokenized = self
+                .st
                 .dtd
                 .as_ref()
                 .is_some_and(|d| d.is_tokenized_attribute(element, name));
@@ -1008,9 +1054,9 @@ impl<'a> Parser<'a> {
             } else {
                 run.as_str(input)
             };
-            check_declaration(name, prefix, value, self.version)
+            check_declaration(name, prefix, value, self.st.version)
                 .map_err(|kind| Error::new(kind, self.pos))?;
-            self.ns.bind(prefix.to_owned(), value.to_owned());
+            self.st.ns.bind(prefix.to_owned(), value.to_owned());
             declared.push((prefix.to_owned(), value.to_owned()));
         }
         Ok(declared)
@@ -1034,7 +1080,7 @@ impl<'a> Parser<'a> {
         // Attributes are collected before the element node is created:
         // namespace declarations among them must be in scope for the
         // element's *own* name to resolve.
-        self.ns.push_scope();
+        self.st.ns.push_scope();
         let raw_attrs = self.parse_attributes()?;
         let declared = self.bind_namespaces(qname, &raw_attrs)?;
         let self_closing = if self.starts_with("/>") {
@@ -1044,7 +1090,7 @@ impl<'a> Parser<'a> {
             self.pos += 1;
             false
         } else {
-            self.ns.pop_scope();
+            self.st.ns.pop_scope();
             return Err(Error::new(
                 ErrorKind::Unterminated("start tag"),
                 tag_start,
@@ -1074,9 +1120,9 @@ impl<'a> Parser<'a> {
         let additional = 1
             + resolved.len()
             + declared.len()
-            + usize::from(parent == self.doc.root());
+            + usize::from(parent == self.st.doc.root());
         self.check_nodes(additional)?;
-        let node = self.doc.push(
+        let node = self.st.doc.push(
             NodeData::Element {
                 name: name_id,
                 attributes: (0, 0),
@@ -1085,16 +1131,16 @@ impl<'a> Parser<'a> {
             parent,
         );
         // Provisionally the start tag alone; the end tag extends it.
-        self.doc.set_span(node, tag_start, self.pos);
+        self.st.doc.set_span(node, tag_start, self.pos);
         self.attach_attributes(node, resolved, id_values, declared);
 
         if self_closing {
-            self.ns.pop_scope();
+            self.st.ns.pop_scope();
             return Ok(());
         }
 
         self.parse_children(node, qname)?;
-        self.ns.pop_scope();
+        self.st.ns.pop_scope();
         Ok(())
     }
 
@@ -1129,14 +1175,15 @@ impl<'a> Parser<'a> {
             // that on their own: they distinguish prefixes, so the two
             // get different ids and an id comparison would let the pair
             // through.
-            if !seen.insert(an, &self.doc.names) {
-                self.ns.pop_scope();
+            if !seen.insert(an, &self.st.doc.names) {
+                self.st.ns.pop_scope();
                 return Err(Error::new(
                     ErrorKind::DuplicateAttribute(raw.to_owned()),
                     tag_start,
                 ));
             }
             if self
+                .st
                 .dtd
                 .as_ref()
                 .is_some_and(|d| d.is_id_attribute(qname, raw))
@@ -1166,6 +1213,7 @@ impl<'a> Parser<'a> {
     ) -> Chars {
         let input = self.input;
         let tokenized = self
+            .st
             .dtd
             .as_ref()
             .is_some_and(|d| d.is_tokenized_attribute(qname, raw));
@@ -1176,9 +1224,9 @@ impl<'a> Parser<'a> {
             (Some(text), Some((start, len))) if text == run.as_str(input) => {
                 self.verbatim(start, len)
             }
-            (Some(text), _) => self.doc.push_expanded(text),
+            (Some(text), _) => self.st.doc.push_expanded(text),
             (None, Some((start, len))) => self.verbatim(start, len),
-            (None, None) => self.doc.push_expanded(run.as_str(input)),
+            (None, None) => self.st.doc.push_expanded(run.as_str(input)),
         }
     }
 
@@ -1195,21 +1243,23 @@ impl<'a> Parser<'a> {
         // its `children`, so `child::` cannot see them. They are pushed
         // consecutively, so they are already contiguous in `attr_ids`
         // and need no scratch buffer.
-        let start = self.doc.attr_ids.len();
+        let start = self.st.doc.attr_ids.len();
         for (name, value) in resolved {
-            let id =
-                self.doc.push_detached(NodeData::Attr { name, value }, node);
-            self.doc.attr_ids.push(id);
+            let id = self
+                .st
+                .doc
+                .push_detached(NodeData::Attr { name, value }, node);
+            self.st.doc.attr_ids.push(id);
         }
         for value in id_values {
             // Two elements sharing an ID makes the document invalid,
             // which this parser does not enforce. `id()` still has to
             // answer with one node, so the first declaration wins
             // rather than the last silently replacing it.
-            let _ = self.doc.ids.entry(value).or_insert(node);
+            let _ = self.st.doc.ids.entry(value).or_insert(node);
         }
 
-        let len = self.doc.attr_ids.len() - start;
+        let len = self.st.doc.attr_ids.len() - start;
 
         // Namespace nodes, like attribute nodes: parented to the
         // element, kept out of `children`, contiguous in their own
@@ -1222,7 +1272,7 @@ impl<'a> Parser<'a> {
             attributes,
             namespaces,
             ..
-        }) = self.doc.data_mut(node)
+        }) = self.st.doc.data_mut(node)
         {
             *attributes = (
                 u32::try_from(start).unwrap_or(u32::MAX),
@@ -1247,31 +1297,34 @@ impl<'a> Parser<'a> {
         node: NodeId,
         declared: Vec<(String, String)>,
     ) -> (usize, usize) {
-        let start = self.doc.ns_ids.len();
-        if self.doc.nodes[node.index()].parent == Some(self.doc.root()) {
+        let start = self.st.doc.ns_ids.len();
+        if self.st.doc.nodes[node.index()].parent == Some(self.st.doc.root()) {
             // Namespace nodes go in the side table rather than
             // being ranges. There is one per *declaration*, not per
             // element -- a document usually has a handful, all on the
             // root -- so the plumbing to span them would cost more
             // than it saves.
-            let prefix = self.doc.push_expanded("xml");
+            let prefix = self.st.doc.push_expanded("xml");
             let uri = self
+                .st
                 .doc
                 .push_expanded("http://www.w3.org/XML/1998/namespace");
             let id = self
+                .st
                 .doc
                 .push_detached(NodeData::Namespace { prefix, uri }, node);
-            self.doc.ns_ids.push(id);
+            self.st.doc.ns_ids.push(id);
         }
         for (prefix, uri) in declared {
-            let prefix = self.doc.push_expanded(&prefix);
-            let uri = self.doc.push_expanded(&uri);
+            let prefix = self.st.doc.push_expanded(&prefix);
+            let uri = self.st.doc.push_expanded(&uri);
             let id = self
+                .st
                 .doc
                 .push_detached(NodeData::Namespace { prefix, uri }, node);
-            self.doc.ns_ids.push(id);
+            self.st.doc.ns_ids.push(id);
         }
-        (start, self.doc.ns_ids.len() - start)
+        (start, self.st.doc.ns_ids.len() - start)
     }
 
     /// A `<!DOCTYPE` met in the document loop rather than the prolog.
@@ -1283,14 +1336,14 @@ impl<'a> Parser<'a> {
     /// an element and reported as `expected a name`. A second DOCTYPE,
     /// or one after the root element, is trailing content.
     fn late_doctype(&mut self, seen_root: bool) -> Result<()> {
-        if seen_root || self.dtd.is_some() {
+        if seen_root || self.st.dtd.is_some() {
             return Err(Error::new(ErrorKind::TrailingContent, self.pos));
         }
         self.skip_doctype()
     }
 
     fn parse_children(&mut self, node: NodeId, open_qname: &str) -> Result<()> {
-        let mark = self.doc.scratch_mark();
+        let mark = self.st.doc.scratch_mark();
         let mut text = Run::default();
         loop {
             match self.child_step(node, open_qname, mark, &mut text)? {
@@ -1377,8 +1430,8 @@ impl<'a> Parser<'a> {
                 start,
             ));
         }
-        self.doc.finish_children(node, mark);
-        self.doc.set_span_end(node, self.pos);
+        self.st.doc.finish_children(node, mark);
+        self.st.doc.set_span_end(node, self.pos);
         Ok(())
     }
 
@@ -1388,8 +1441,8 @@ impl<'a> Parser<'a> {
         self.check_nodes(1)?;
         let at = self.pos;
         let c = self.parse_comment()?;
-        let id = self.doc.push(NodeData::Comment(c), parent);
-        self.doc.set_span(id, at, self.pos);
+        let id = self.st.doc.push(NodeData::Comment(c), parent);
+        self.st.doc.set_span(id, at, self.pos);
         Ok(())
     }
 
@@ -1400,9 +1453,10 @@ impl<'a> Parser<'a> {
         let at = self.pos;
         let (target, data) = self.parse_pi()?;
         let id = self
+            .st
             .doc
             .push(NodeData::ProcessingInstruction { target, data }, parent);
-        self.doc.set_span(id, at, self.pos);
+        self.st.doc.set_span(id, at, self.pos);
         Ok(())
     }
 
@@ -1410,7 +1464,12 @@ impl<'a> Parser<'a> {
         if !text.is_empty() {
             self.check_nodes(1)?;
             let run = core::mem::take(text);
-            if self.limits.max_text_length.is_some_and(|m| run.len() > m) {
+            if self
+                .st
+                .limits
+                .max_text_length
+                .is_some_and(|m| run.len() > m)
+            {
                 return Err(Error::new(ErrorKind::TextTooLong, self.pos));
             }
             // A run still expressible as a slice becomes a range; one
@@ -1419,17 +1478,18 @@ impl<'a> Parser<'a> {
                 self.verbatim(start, len)
             } else {
                 let text = run.as_str(self.input);
-                self.doc.push_expanded(text)
+                self.st.doc.push_expanded(text)
             };
-            let id = self.doc.push(NodeData::Text(chars), node);
-            self.doc.set_span(id, run.start, self.pos);
+            let id = self.st.doc.push(NodeData::Text(chars), node);
+            self.st.doc.set_span(id, run.start, self.pos);
         }
         Ok(())
     }
 
     fn check_nodes(&self, additional: usize) -> Result<()> {
-        self.limits
-            .check_nodes(self.doc.len(), additional, self.pos)
+        self.st
+            .limits
+            .check_nodes(self.st.doc.len(), additional, self.pos)
     }
 
     pub(crate) fn parse_text_run(&mut self, out: &mut Run) -> Result<()> {
@@ -1572,7 +1632,7 @@ impl<'a> Parser<'a> {
                     Some(direct) => {
                         if let Some(bad) = direct
                             .chars()
-                            .find(|c| !is_xml_char_for(*c, self.version))
+                            .find(|c| !is_xml_char_for(*c, self.st.version))
                         {
                             return Err(Error::new(
                                 ErrorKind::IllegalCharacter(bad),
@@ -1679,7 +1739,7 @@ impl<'a> Parser<'a> {
         text: &str,
         offset: usize,
     ) -> Result<()> {
-        if self.entity_depth >= self.limits.max_entity_depth {
+        if self.entity_depth >= self.st.limits.max_entity_depth {
             return Err(Error::new(ErrorKind::EntityLimitExceeded, offset));
         }
         // The sub-parser *borrows* the DTD, the namespace stack and
@@ -1690,34 +1750,37 @@ impl<'a> Parser<'a> {
         // seen. Bindings the entity makes are discarded afterwards by
         // truncating the stack to where it stood, so they still do
         // not escape.
-        let (bindings_before, marks_before) = self.ns.depths();
-        let mut sub = Parser {
-            input: text,
-            bytes: text.as_bytes(),
-            pos: 0,
+        let (bindings_before, marks_before) = self.st.ns.depths();
+        let mut sub_state = State {
             // Thrown away: only whether it parses matters, so the
             // ranges it records point nowhere and are never read.
             doc: Box::new(Document::with_capacity(0)),
-            ns: core::mem::take(&mut self.ns),
-            depth: self.depth,
-            limits: self.limits,
-            dtd: self.dtd.take(),
-            version: self.version,
+            ns: core::mem::take(&mut self.st.ns),
+            depth: self.st.depth,
+            limits: self.st.limits,
+            dtd: self.st.dtd.take(),
+            version: self.st.version,
             name_index: alloc::collections::BTreeMap::new(),
-            external: self.external,
-            entity_budget: self.entity_budget,
-            entity_depth: self.entity_depth + 1,
-            standalone: self.standalone,
-            entity_cache: core::mem::take(&mut self.entity_cache),
-            validating: true,
+            entity_budget: self.st.entity_budget,
+            standalone: self.st.standalone,
+            entity_cache: core::mem::take(&mut self.st.entity_cache),
         };
-        let result = sub.parse_entity_body();
-        self.ns = sub.ns;
-        self.ns.truncate_to(bindings_before, marks_before);
-        self.dtd = sub.dtd;
-        self.entity_cache = sub.entity_cache;
+        let result = Parser {
+            input: text,
+            bytes: text.as_bytes(),
+            pos: 0,
+            st: &mut sub_state,
+            external: self.external,
+            entity_depth: self.entity_depth + 1,
+            validating: true,
+        }
+        .parse_entity_body();
+        self.st.ns = sub_state.ns;
+        self.st.ns.truncate_to(bindings_before, marks_before);
+        self.st.dtd = sub_state.dtd;
+        self.st.entity_cache = sub_state.entity_cache;
         // The budget is per document, so what the check spent counts.
-        self.entity_budget = sub.entity_budget;
+        self.st.entity_budget = sub_state.entity_budget;
         // An offset into the replacement text means nothing to a
         // caller holding the document, so errors are reported at the
         // reference that pulled the text in.
@@ -1731,8 +1794,8 @@ impl<'a> Parser<'a> {
     /// end tag with nothing open is an error rather than the signal to
     /// return.
     fn parse_entity_body(&mut self) -> Result<()> {
-        let root = self.doc.root();
-        let mark = self.doc.scratch_mark();
+        let root = self.st.doc.root();
+        let mark = self.st.doc.scratch_mark();
         while self.pos < self.bytes.len() {
             if !self.peek_is(b'<') {
                 let mut run = Run::default();
@@ -1762,7 +1825,7 @@ impl<'a> Parser<'a> {
                 self.parse_element(root)?;
             }
         }
-        self.doc.finish_children(root, mark);
+        self.st.doc.finish_children(root, mark);
         Ok(())
     }
 
@@ -1777,6 +1840,7 @@ impl<'a> Parser<'a> {
                 self.input.get(start..start + len).unwrap_or_default()
             }
             Chars::Expanded(i) => self
+                .st
                 .doc
                 .expanded
                 .get(i as usize)
@@ -1795,7 +1859,7 @@ impl<'a> Parser<'a> {
         // Past what a 32-bit range can address. Keep the text in the
         // side table rather than truncate the document.
         let text = &self.input[start..start + len];
-        self.doc.push_expanded(text)
+        self.st.doc.push_expanded(text)
     }
 
     pub(crate) fn parse_comment(&mut self) -> Result<Chars> {
@@ -1898,10 +1962,10 @@ impl<'a> Parser<'a> {
                     self.pos,
                 ));
             }
-            if value.len() > self.limits.max_attribute_size {
+            if value.len() > self.st.limits.max_attribute_size {
                 return Err(Error::new(ErrorKind::AttributeTooLarge, self.pos));
             }
-            if out.len() >= self.limits.max_attributes_per_element {
+            if out.len() >= self.st.limits.max_attributes_per_element {
                 return Err(Error::new(ErrorKind::TooManyAttributes, self.pos));
             }
             out.push((name, value));
@@ -2005,7 +2069,7 @@ impl<'a> Parser<'a> {
 
     pub(crate) fn parse_name(&mut self) -> Result<&'a str> {
         let name = self.parse_name_unchecked()?;
-        if name.len() > self.limits.max_name_length {
+        if name.len() > self.st.limits.max_name_length {
             return Err(Error::new(ErrorKind::NameTooLong, self.pos));
         }
         Ok(name)
@@ -2072,7 +2136,7 @@ impl<'a> Parser<'a> {
         if prefix == "xml" {
             return Ok("http://www.w3.org/XML/1998/namespace");
         }
-        self.ns.resolve(prefix).ok_or_else(|| {
+        self.st.ns.resolve(prefix).ok_or_else(|| {
             Error::new(ErrorKind::UnboundPrefix(prefix.to_owned()), offset)
         })
     }
@@ -2100,7 +2164,7 @@ impl<'a> Parser<'a> {
             Some((prefix, local)) => {
                 Ok((local, Some(self.prefix_uri(prefix, offset)?)))
             }
-            None if is_element => match self.ns.resolve("") {
+            None if is_element => match self.st.ns.resolve("") {
                 Some(uri) if !uri.is_empty() => Ok((qname, Some(uri))),
                 _ => Ok((qname, None)),
             },
@@ -2131,7 +2195,7 @@ impl<'a> Parser<'a> {
         {
             let (local, namespace) =
                 self.resolve_parts(qname, parts, is_element, offset)?;
-            if let Some(candidates) = self.name_index.get(local) {
+            if let Some(candidates) = self.st.name_index.get(local) {
                 for &id in candidates {
                     // The prefix has to match as well as the namespace.
                     // Two prefixes bound to one namespace expand to the
@@ -2140,9 +2204,9 @@ impl<'a> Parser<'a> {
                     // single prefix for both, which is wrong for one of
                     // them. Distinct prefixes get distinct ids; the
                     // cost is one extra entry per prefix actually used.
-                    if self.doc.names[id as usize].namespace.as_deref()
+                    if self.st.doc.names[id as usize].namespace.as_deref()
                         == namespace
-                        && self.doc.name_prefixes[id as usize].as_deref()
+                        && self.st.doc.name_prefixes[id as usize].as_deref()
                             == prefix
                     {
                         return Ok(crate::tree::NameId(id));
@@ -2168,7 +2232,7 @@ impl<'a> Parser<'a> {
             )),
             None => {
                 if is_element {
-                    match self.ns.resolve("") {
+                    match self.st.ns.resolve("") {
                         Some(uri) if !uri.is_empty() => {
                             Ok(ExpandedName::qualified(uri, qname))
                         }
@@ -2207,7 +2271,7 @@ impl<'a> Parser<'a> {
 
     /// `NameStartChar`, for the edition in force.
     fn is_name_start(&self, c: char) -> bool {
-        match self.limits.edition {
+        match self.st.limits.edition {
             crate::Edition::Fourth => crate::names4e::is_name_start_4e(c),
             _ => is_name_start(c),
         }
@@ -2215,7 +2279,7 @@ impl<'a> Parser<'a> {
 
     /// `NameChar`, for the edition in force.
     fn is_name_char(&self, c: char) -> bool {
-        match self.limits.edition {
+        match self.st.limits.edition {
             crate::Edition::Fourth => crate::names4e::is_name_char_4e(c),
             _ => is_name_char(c),
         }
@@ -2296,14 +2360,14 @@ impl<'a> Parser<'a> {
         ent: &str,
         offset: usize,
     ) -> Result<&crate::dtd::Dtd> {
-        let dtd = self.dtd.as_ref().ok_or_else(|| {
+        let dtd = self.st.dtd.as_ref().ok_or_else(|| {
             Error::new(ErrorKind::UnknownEntity(ent.to_owned()), offset)
         })?;
         // `WFC: Entity Declared`. With `standalone="yes"` the document
         // has promised it depends on nothing outside its internal
         // subset, so referencing an entity declared out there
         // contradicts the promise even when its declaration was found.
-        if self.standalone && dtd.declared_externally.contains(ent) {
+        if self.st.standalone && dtd.declared_externally.contains(ent) {
             return Err(Error::new(
                 ErrorKind::ForbiddenEntityReference(ent.to_owned()),
                 offset,
@@ -2318,7 +2382,7 @@ impl<'a> Parser<'a> {
         offset: usize,
         incomplete: bool,
     ) -> Result<String> {
-        if incomplete && !self.standalone {
+        if incomplete && !self.st.standalone {
             return Ok(String::new());
         }
         Err(Error::new(ErrorKind::UnknownEntity(ent.to_owned()), offset))
@@ -2337,8 +2401,9 @@ impl<'a> Parser<'a> {
         // and 1.1; the C0 controls are legal as references in 1.1
         // only. Decoding without this check accepted 65 documents
         // that are not well-formed.
-        if let Some(bad) =
-            direct.chars().find(|c| !is_xml_char_for(*c, self.version))
+        if let Some(bad) = direct
+            .chars()
+            .find(|c| !is_xml_char_for(*c, self.st.version))
         {
             return Err(Error::new(ErrorKind::IllegalCharacter(bad), offset));
         }
@@ -2358,18 +2423,18 @@ impl<'a> Parser<'a> {
         if in_attribute {
             Self::check_entity_in_attribute(&replacement, offset)?;
         } else {
-            let key = (ent.to_owned(), self.ns.scope_id());
-            if !self.entity_cache.contains(&key) {
+            let key = (ent.to_owned(), self.st.ns.scope_id());
+            if !self.st.entity_cache.contains(&key) {
                 self.check_entity_as_content(&replacement, offset)?;
-                let _ = self.entity_cache.insert(key);
+                let _ = self.st.entity_cache.insert(key);
             }
             if self.validating {
                 return Ok(String::new());
             }
         }
-        let mut budget = self.entity_budget;
+        let mut budget = self.st.entity_budget;
         let out = self.expand_text(text, offset, 1, &mut budget, in_attribute);
-        self.entity_budget = budget;
+        self.st.entity_budget = budget;
         out
     }
 
@@ -2403,7 +2468,7 @@ impl<'a> Parser<'a> {
         content: &str,
         offset: usize,
     ) -> Result<String> {
-        self.limits.check_document(content.len(), offset)?;
+        self.st.limits.check_document(content.len(), offset)?;
         // Each external parsed entity has its own
         // version and is normalised independently. An
         // entity declaring 1.1 may use U+2028 as
@@ -2412,18 +2477,18 @@ impl<'a> Parser<'a> {
         // up: the declaration was reported malformed
         // because the separator had not been
         // normalised yet.
-        let entity_version = entity_version(content, self.version);
+        let entity_version = entity_version(content, self.st.version);
         let normalized = normalize_line_endings(content, entity_version);
         let content: &str = &normalized;
         check_text_decl_position(content, offset)?;
-        check_text_decl(content, self.version, offset)?;
+        check_text_decl(content, self.st.version, offset)?;
         let body = strip_text_decl(content);
         // The content is parsed for illegal characters
         // the same way the document was; it arrived
         // from outside and is no more trusted.
         if let Some((at, c)) = body
             .char_indices()
-            .find(|(_, c)| !is_literal_char_for(*c, self.version))
+            .find(|(_, c)| !is_literal_char_for(*c, self.st.version))
         {
             let _ = at;
             return Err(Error::new(ErrorKind::IllegalCharacter(c), offset));
@@ -2437,9 +2502,9 @@ impl<'a> Parser<'a> {
         // document, because nothing ever read the
         // replacement text as a tag.
         self.check_entity_as_content(body, offset)?;
-        let mut budget = self.entity_budget;
+        let mut budget = self.st.entity_budget;
         let out = self.expand_text(body, offset, 1, &mut budget, false);
-        self.entity_budget = budget;
+        self.st.entity_budget = budget;
         out
     }
 
@@ -2461,19 +2526,21 @@ impl<'a> Parser<'a> {
         name: &ExpandedName,
         prefix: Option<&str>,
     ) -> crate::tree::NameId {
-        if let Some(candidates) = self.name_index.get(name.local.as_str()) {
+        if let Some(candidates) = self.st.name_index.get(name.local.as_str()) {
             for &id in candidates {
-                if self.doc.names[id as usize].namespace == name.namespace
-                    && self.doc.name_prefixes[id as usize].as_deref() == prefix
+                if self.st.doc.names[id as usize].namespace == name.namespace
+                    && self.st.doc.name_prefixes[id as usize].as_deref()
+                        == prefix
                 {
                     return crate::tree::NameId(id);
                 }
             }
         }
-        let id = u32::try_from(self.doc.names.len()).unwrap_or(u32::MAX);
-        self.doc.names.push(name.clone());
-        self.doc.name_prefixes.push(prefix.map(str::to_owned));
-        self.name_index
+        let id = u32::try_from(self.st.doc.names.len()).unwrap_or(u32::MAX);
+        self.st.doc.names.push(name.clone());
+        self.st.doc.name_prefixes.push(prefix.map(str::to_owned));
+        self.st
+            .name_index
             .entry(name.local.clone())
             .or_default()
             .push(id);
@@ -2513,7 +2580,7 @@ impl<'a> Parser<'a> {
         budget: &mut usize,
         in_attribute: bool,
     ) -> Result<String> {
-        if depth > self.limits.max_entity_depth {
+        if depth > self.st.limits.max_entity_depth {
             return Err(Error::new(ErrorKind::EntityLimitExceeded, offset));
         }
         let mut out = String::new();
@@ -2579,7 +2646,8 @@ impl<'a> Parser<'a> {
                 offset,
             )
         };
-        let Some(value) = self.dtd.as_ref().and_then(|d| d.entity(name)) else {
+        let Some(value) = self.st.dtd.as_ref().and_then(|d| d.entity(name))
+        else {
             return self.undeclared_nested(name, offset);
         };
         match value {
@@ -2605,7 +2673,9 @@ impl<'a> Parser<'a> {
         name: &str,
         offset: usize,
     ) -> Result<Option<String>> {
-        if self.standalone || !self.dtd.as_ref().is_some_and(|d| d.incomplete) {
+        if self.st.standalone
+            || !self.st.dtd.as_ref().is_some_and(|d| d.incomplete)
+        {
             return Err(Error::new(
                 ErrorKind::UnknownEntity(name.to_owned()),
                 offset,
