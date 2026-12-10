@@ -12,10 +12,18 @@ them at once.
 | latest `0.0.x` | yes |
 | any earlier `0.0.x` | no: upgrade; `0.0.x` releases are additive unless the changelog marks a change as breaking |
 
-A release stops receiving fixes the day the next one ships. A fix ships
-as a new `0.0.x` release, and its advisory (GitHub, RustSec, CVE) names
-the first fixed version. From 1.0 this table will name a support period
-for the previous minor release as well.
+### Support period
+
+The support period of a release is the time from its publication until
+the next release of the suite is published. During it, the release
+receives security fixes as a new `0.0.x` release, and its advisory
+(GitHub, RustSec, CVE) names the first fixed version. When the next
+release ships, the earlier one reaches end of support and gets no
+further fixes; upgrading is the remedy. Advisories for past releases
+stay published, so a scanner such as `cargo audit` keeps flagging them.
+
+From 1.0 this section will add a support period for the previous minor
+release as well.
 
 How to check that a release is the one this repository built:
 [doc/VERIFYING.md](doc/VERIFYING.md).
@@ -56,10 +64,14 @@ DTD nesting is bounded separately by `Limits::max_dtd_depth`.
 **Memory and CPU.** Attribute count and size, name length, node count,
 text size, DTD size and parameter-entity expansion are each bounded by
 a field of `Limits`. Default source and decoded document sizes are
-unbounded; `Limits::strict()` caps each at 8 MiB. Untrusted XPath
-evaluation additionally requires `EvalContext::with_limits`; legacy
-evaluation remains unbounded. Host concurrency and stack budgets are
-the caller's responsibility.
+unbounded; `Limits::strict()` caps each at 8 MiB. Since 0.0.22 the
+fallible XPath entry points (`XPath::evaluate_with`,
+`Document::xpath_one`, `Document::xpath_all`) are bounded by the
+default `EvalLimits`; `EvalContext::with_limits` sets other bounds. The
+infallible `XPath::evaluate` and `XPath::evaluate_from` stay unbounded,
+because they cannot report a limit, so untrusted expressions belong on
+the fallible ones. Host concurrency and stack budgets are the caller's
+responsibility.
 
 **Memory safety.** `#![forbid(unsafe_code)]`, checked by CI, so the
 crate contains no unsafe blocks. Dependencies and the Rust runtime

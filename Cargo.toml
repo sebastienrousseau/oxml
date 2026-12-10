@@ -34,6 +34,9 @@ unstable_features = "warn"
 unused_extern_crates = "warn"
 unused_results = "warn"
 missing_debug_implementations = "forbid"
+# `cfg(kani)` gates the proof harnesses run by `cargo kani`
+# (doc/TESTING.md); it is never set in a normal build.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }

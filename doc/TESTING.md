@@ -13,6 +13,7 @@ to be capable of failing.
 - [Fuzzing](#fuzzing)
 - [Property tests](#property-tests)
 - [Two entry points, one scanner](#two-entry-points-one-scanner)
+- [Kani proofs](#kani-proofs)
 - [Miri](#miri)
 - [Coverage](#coverage)
 - [Documentation is tested too](#documentation-is-tested-too)
@@ -50,6 +51,7 @@ that has been done, the commit says so.
 | Property tests | Invariants over generated input | `tests/properties.rs` |
 | Conformance | Agreement with the specification | `conformance/` |
 | Fuzzing | Panics and hangs on hostile input | `fuzz/` |
+| Kani proofs | Arithmetic of budgets and depth counters, for every input | `src/**/proofs.rs` |
 | Miri | Undefined behaviour | CI |
 
 ## W3C conformance
@@ -169,6 +171,50 @@ across fifty text nodes was handed the budget fifty times. And a
 reader had its own copy of a decision the parser made elsewhere —
 which is why the scanner is shared and not merely similar.
 
+## Kani proofs
+
+A test samples inputs; a [Kani](https://model-checking.github.io/kani/)
+harness covers every value of its `usize` inputs. The harnesses prove
+the arithmetic every limit relies on, so a budget cannot wrap round to
+"plenty left" on a hostile document:
+
+| Harness | What it proves |
+|---|---|
+| `charge_is_exact_monotone_and_refuses_past_max` | `limits::charge` (the doctype and parameter-entity budgets) never panics, never lowers the total, adds exactly the amount (saturating at `usize::MAX`, never wrapping), and refuses exactly when the total passes the limit |
+| `a_refused_budget_stays_refused` | after one refusal, every later charge refuses |
+| `entering_an_entity_stays_within_the_limit` | `limits::enter_entity` moves one level deeper and stays within `max_entity_depth`, or refuses, and only at the limit |
+| `an_entity_walk_stays_within_zero_and_max` | any eight enters and leaves from depth 0 keep the depth in `0..=max` |
+| `check_bytes_refuses_exactly_past_the_limit` | the input, document and construct byte checks |
+| `check_nodes_refuses_overflow_and_totals_past_the_limit` | the arena reservation check, including an overflowing request |
+| `charge_takes_exactly_what_is_left_or_refuses` | `XPath` `Budget::charge`: takes exactly the units or refuses and takes nothing |
+| `string_charges_work_and_string_bytes` | `XPath` `Budget::string` charges both remainders |
+| `an_unbounded_budget_charges_nothing` | `XPath::evaluate`'s unbounded budget accepts and records nothing |
+
+They are compiled only under `cfg(kani)`: a normal, `no_std` or
+documentation build does not see them, and Kani is not a dependency.
+`.github/workflows/kani.yml` runs them weekly and on a pull request
+that touches the code under proof.
+
+```bash
+cargo install --locked kani-verifier --version 0.68.0
+cargo kani setup
+cargo kani -p oxml                       # every harness
+cargo kani -p oxml --harness a_refused_budget_stays_refused
+```
+
+What they do not prove: that every path which spends a resource calls
+these functions. That is the job of the tests in
+`tests/security_budgets.rs`. `parser.rs` still checks entity depth in
+place rather than through `enter_entity`.
+
+Shown failing first: with `charge` changed to `wrapping_add`, Kani
+reports `a charge lowered the total`; with `*spent < max` in place of
+`<=`, `refused within, or allowed past, max`; with `enter_entity`
+refusing at `depth > max`, `next <= max` and an overflowing add; and
+with the `XPath` reservation using `wrapping_sub`, `a charge grew the
+remainder`. All nine harnesses verify in about five seconds once the
+crate is built.
+
 ## Miri
 
 Run over the test suite in CI. The crate forbids `unsafe`, so this is
@@ -231,7 +277,7 @@ powerset were the ones that did it — a `Vec` that resolves through the
 The individual commands:
 
 ```bash
-cargo test --workspace --all-features        # 700 tests + 35 doctests
+cargo test --workspace --all-features        # 701 tests + 35 doctests
 cargo test --no-default-features             # the no_std surface
 cargo clippy --all-targets --all-features -- -D warnings
 cargo fmt --all --check

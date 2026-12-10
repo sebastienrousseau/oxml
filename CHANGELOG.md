@@ -12,6 +12,19 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
 
 ## [Unreleased]
 
+### Added
+
+- **Kani proofs for the budget arithmetic (WP-SEC6).** Harnesses prove,
+  for every input, that the doctype and parameter-entity budgets never
+  overflow, never lower their total and refuse exactly past the limit;
+  that the entity depth counter stays within `max_entity_depth`; that
+  the `XPath` evaluation budget takes exactly what it charges or
+  nothing; and that the node and byte checks refuse exactly what they
+  should. They run weekly in `.github/workflows/kani.yml`; see
+  `doc/TESTING.md`. No library behaviour changes: the `ATTLIST`
+  default walk now checks its depth through the proved
+  `enter_entity`, with the same boundary.
+
 ### Changed
 
 - **The tree parser and the streaming reader are both more than twice
