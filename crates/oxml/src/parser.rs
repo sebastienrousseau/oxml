@@ -327,6 +327,9 @@ pub(crate) struct State {
     /// A start tag's attributes resolved to names and values, kept for
     /// the same reason and bounded the same way.
     pub(crate) resolved: Vec<(NameId, Chars)>,
+    /// Names recently interned, so a repeated one is found by its
+    /// spelling. Its ids are into `doc`, so it is emptied with it.
+    pub(crate) recent: crate::recent::Recent,
 }
 
 /// An attribute as a start tag wrote it: where its name is in the
@@ -370,6 +373,7 @@ impl State {
             entity_cache: BTreeSet::new(),
             attrs: Vec::new(),
             resolved: Vec::new(),
+            recent: crate::recent::Recent::new(),
         }
     }
 }
@@ -1800,6 +1804,7 @@ impl<'a> Parser<'a> {
             entity_cache: core::mem::take(&mut self.st.entity_cache),
             attrs: Vec::new(),
             resolved: Vec::new(),
+            recent: crate::recent::Recent::new(),
         };
         let result = Parser {
             input: text,
@@ -2222,6 +2227,25 @@ impl<'a> Parser<'a> {
     /// means a repeated name costs a map probe and nothing else, and
     /// only a genuinely new name allocates.
     pub(crate) fn intern_qname(
+        &mut self,
+        qname: &str,
+        is_element: bool,
+        offset: usize,
+    ) -> Result<crate::tree::NameId> {
+        let scope = self.st.ns.scope_id();
+        if let Some(id) =
+            self.st.recent.get(qname, scope, is_element, &self.st.doc)
+        {
+            return Ok(id);
+        }
+        let id = self.intern_qname_slow(qname, is_element, offset)?;
+        self.st.recent.put(qname, scope, is_element, id);
+        Ok(id)
+    }
+
+    /// [`Self::intern_qname`] for a name not in the cache of recent
+    /// ones.
+    fn intern_qname_slow(
         &mut self,
         qname: &str,
         is_element: bool,

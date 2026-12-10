@@ -90,6 +90,7 @@ impl Carried {
         if self.state.doc.names.len() > Self::CACHE_CAP {
             *self.state.doc = Document::placeholder();
             self.state.name_index = alloc::collections::BTreeMap::new();
+            self.state.recent.clear();
         }
         if self.state.entity_cache.len() > Self::CACHE_CAP {
             self.state.entity_cache = alloc::collections::BTreeSet::new();

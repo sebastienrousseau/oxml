@@ -156,6 +156,7 @@ pub mod encoding;
 pub mod external;
 mod limits;
 mod names4e;
+mod recent;
 mod swar;
 mod xml;
 pub use limits::{Edition, Limits};
