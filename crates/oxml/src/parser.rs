@@ -20,6 +20,7 @@ pub(crate) use crate::swar::normalize_line_endings;
 use crate::swar::{self, Prescan, prescan};
 use crate::tree::{Chars, Document, ExpandedName, NameId, NodeData, NodeId};
 use crate::xml::is_xml_char_for;
+use crate::xml::names;
 pub(crate) use crate::xml::{
     Version, is_literal_char_for, is_name_char, is_name_start,
 };
@@ -2019,27 +2020,45 @@ impl<'a> Parser<'a> {
     ///
     /// The returned slice borrows the input rather than the parser, so
     /// it outlives the `&mut self` that produced it.
+    ///
+    /// ASCII is decided by a table, a byte at a time; the first
+    /// character outside ASCII hands the rest of the name to the
+    /// character rules of the edition in force.
     fn parse_name_unchecked(&mut self) -> Result<&'a str> {
         // Copy the reference, so the result does not reborrow `self`.
         let input: &'a str = self.input;
         let start = self.pos;
-        let rest = &input[self.pos..];
-        let mut chars = rest.char_indices();
-        match chars.next() {
-            Some((_, c)) if self.is_name_start(c) => {}
-            _ => {
-                return Err(Error::new(ErrorKind::InvalidName, start));
-            }
+        let rest = &input[start..];
+        if !self.starts_name(rest) {
+            return Err(Error::new(ErrorKind::InvalidName, start));
         }
-        let mut end = rest.len();
-        for (i, c) in rest.char_indices() {
-            if !self.is_name_char(c) {
-                end = i;
-                break;
-            }
-        }
+        let end = self.name_len(rest);
         self.pos = start + end;
         Ok(&rest[..end])
+    }
+
+    /// Whether `rest` begins with a `NameStartChar`.
+    fn starts_name(&self, rest: &str) -> bool {
+        match rest.as_bytes().first() {
+            Some(&b) if b.is_ascii() => names::ascii_start(b),
+            _ => rest.chars().next().is_some_and(|c| self.is_name_start(c)),
+        }
+    }
+
+    /// How many leading bytes of `rest` are name characters: by table
+    /// while they are ASCII, by the edition's rules from the first one
+    /// that is not.
+    fn name_len(&self, rest: &str) -> usize {
+        let ascii = names::ascii_run(rest.as_bytes());
+        if rest.as_bytes().get(ascii).is_none_or(u8::is_ascii) {
+            return ascii;
+        }
+        let tail = &rest[ascii..];
+        ascii
+            + tail
+                .char_indices()
+                .find(|(_, c)| !self.is_name_char(*c))
+                .map_or(tail.len(), |(i, _)| i)
     }
 
     /// The namespace a declared prefix is bound to.
@@ -2073,10 +2092,11 @@ impl<'a> Parser<'a> {
     fn resolve_parts<'q>(
         &'q self,
         qname: &'q str,
+        parts: Option<(&'q str, &'q str)>,
         is_element: bool,
         offset: usize,
     ) -> Result<(&'q str, Option<&'q str>)> {
-        match split_qname(qname, offset)? {
+        match parts {
             Some((prefix, local)) => {
                 Ok((local, Some(self.prefix_uri(prefix, offset)?)))
             }
@@ -2105,10 +2125,12 @@ impl<'a> Parser<'a> {
         is_element: bool,
         offset: usize,
     ) -> Result<crate::tree::NameId> {
-        let prefix = qname.split_once(':').map(|(p, _)| p);
+        // Split once, here: the prefix and the resolution both need it.
+        let parts = split_qname(qname, offset)?;
+        let prefix = parts.map(|(p, _)| p);
         {
             let (local, namespace) =
-                self.resolve_parts(qname, is_element, offset)?;
+                self.resolve_parts(qname, parts, is_element, offset)?;
             if let Some(candidates) = self.name_index.get(local) {
                 for &id in candidates {
                     // The prefix has to match as well as the namespace.
@@ -2989,13 +3011,17 @@ pub(crate) fn declared_version(input: &str) -> Result<Version> {
 /// colon; `Name` alone allows `:`, `:a`, `a:` and `a:b:c`. An empty
 /// prefix used to resolve to the default namespace, so `<: xmlns=""/>`
 /// parsed and serialised as `< xmlns=""/>`.
+///
+/// Names are short, so the colon is found by a byte loop rather than a
+/// string searcher, whose setup cost more than the search.
 fn split_qname(qname: &str, offset: usize) -> Result<Option<(&str, &str)>> {
-    match qname.split_once(':') {
-        Some((prefix, local))
-            if prefix.is_empty() || local.is_empty() || local.contains(':') =>
-        {
-            Err(Error::new(ErrorKind::InvalidName, offset))
-        }
-        parts => Ok(parts),
+    let Some(colon) = qname.bytes().position(|b| b == b':') else {
+        return Ok(None);
+    };
+    let (prefix, local) = (&qname[..colon], &qname[colon + 1..]);
+    if prefix.is_empty() || local.is_empty() || local.bytes().any(|b| b == b':')
+    {
+        return Err(Error::new(ErrorKind::InvalidName, offset));
     }
+    Ok(Some((prefix, local)))
 }
