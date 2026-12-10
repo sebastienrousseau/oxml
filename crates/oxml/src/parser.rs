@@ -16,6 +16,8 @@ use alloc::vec::Vec;
 
 use crate::error::{Error, ErrorKind, Result};
 use crate::limits::Limits;
+pub(crate) use crate::swar::normalize_line_endings;
+use crate::swar::{Prescan, prescan};
 use crate::tree::{Chars, Document, ExpandedName, NameId, NodeData, NodeId};
 use crate::xml::is_xml_char_for;
 pub(crate) use crate::xml::{
@@ -163,9 +165,12 @@ impl SeenAttributes {
 /// limit was consulted, so the reservation is capped by `max_nodes`
 /// and by a fixed ceiling, and the `Vec` grows past it if a document
 /// genuinely needs more.
-fn arena_capacity(input: &str, limits: &Limits) -> usize {
+///
+/// `markup` is the count of `<`, which the single pass over the input
+/// in [`checked_text`] already made.
+fn arena_capacity(markup: usize, limits: &Limits) -> usize {
     const CEILING: usize = 1 << 20;
-    let guess = input.bytes().filter(|b| *b == b'<').count() * 2;
+    let guess = markup.saturating_mul(2);
     let cap = limits.max_nodes.map_or(CEILING, |n| n.min(CEILING));
     guess.min(cap)
 }
@@ -394,17 +399,21 @@ fn parse_decoded(
     // means every rule that inspects whitespace has to know about it,
     // and the thirteenth such rule is the one that forgets.
     let version = declared_version(input)?;
+    limits.check_nodes(0, 1, 0)?;
+    let (text, markup) = checked_text(input, version)?;
     // The document owns its text, because text nodes, comments and
     // attribute values are ranges into it rather than strings of their
     // own. That costs one copy of the input for a document whose line
     // endings needed no rewriting -- against one allocation per text
-    // node and per attribute value, which is what it replaces.
+    // node and per attribute value, which is what it replaces. The
+    // copy is taken only once the input has been checked, so a
+    // document refused by the checks costs none.
     //
     // The ranges are recorded against exactly this buffer, and moving
     // a `String` does not move the bytes it points at, so handing it
     // to the document afterwards leaves every range valid.
-    let text = normalize_line_endings(input, version).into_owned();
-    let mut doc = parse_normalized(&text, limits, version, external)?;
+    let text = text.into_owned();
+    let mut doc = parse_normalized(&text, limits, version, external, markup)?;
     let whole = text.len();
     doc.input = text;
     let root = doc.root();
@@ -434,10 +443,44 @@ pub(crate) fn prepare(
     limits.check_input(input.len())?;
     limits.check_document(input.len(), 0)?;
     let version = declared_version(input)?;
-    let text = normalize_line_endings(input, version).into_owned();
+    let (text, _) = checked_text(input, version)?;
+    Ok((text.into_owned(), version))
+}
+
+/// The text a parse works on: line endings normalised, the prolog's
+/// shape and the `Char` production checked, and the number of `<` in
+/// it counted.
+///
+/// One pass over a document with no line ending to rewrite, which is
+/// the common case; it borrows the input then. A document that has
+/// one is normalised and scanned again, so that every offset reported
+/// is an offset into the normalised text, as it always was.
+///
+/// # Errors
+///
+/// Returns [`Error`] if a declaration is misplaced or a character is
+/// one XML forbids.
+pub(crate) fn checked_text(
+    input: &str,
+    version: Version,
+) -> Result<(Cow<'_, str>, usize)> {
+    let (text, found) = match prescan(input, version, true) {
+        Prescan::LineEnd => {
+            let text = normalize_line_endings(input, version);
+            let found = prescan(&text, version, false);
+            (text, found)
+        }
+        found => (Cow::Borrowed(input), found),
+    };
     check_prolog_shape(&text)?;
-    check_characters(&text, version, 0)?;
-    Ok((text, version))
+    match found {
+        Prescan::Illegal(at, c) => {
+            Err(Error::new(ErrorKind::IllegalCharacter(c), at))
+        }
+        Prescan::Clean(markup) => Ok((text, markup)),
+        // Not reachable: the second pass does not stop at line ends.
+        Prescan::LineEnd => Ok((text, 0)),
+    }
 }
 
 /// A character-data run being accumulated.
@@ -560,20 +603,6 @@ pub(crate) fn check_prolog_shape(input: &str) -> Result<()> {
     Ok(())
 }
 
-/// Translate line endings to `\n`, per XML 1.0 and 1.1 section 2.11.
-///
-/// XML 1.0 collapses `\r\n` and a lone `\r`. XML 1.1 adds NEL
-/// (U+0085) and LINE SEPARATOR (U+2028), and treats `\r` followed by
-/// NEL as one ending rather than two.
-///
-/// Borrows when there is nothing to change, which is the common case:
-/// a document written on a Unix-like system contains no carriage
-/// return at all and pays only for the scan.
-///
-/// Character references are untouched, which is what the
-/// specification requires. `&#xD;` is still markup at this point and
-/// becomes a carriage return when the reference is expanded -- it is
-/// the only way to write one that survives.
 /// Append `text` to an attribute value, normalising whitespace.
 ///
 /// XML section 3.3.3 requires each whitespace character in an
@@ -663,79 +692,28 @@ fn push_attribute_normalized(out: &mut String, text: &str) {
     }
 }
 
-pub(crate) fn normalize_line_endings(
-    input: &str,
-    version: Version,
-) -> Cow<'_, str> {
-    let terminator = |c: char| {
-        c == '\r'
-            || (version == Version::V11 && (c == '\u{85}' || c == '\u{2028}'))
-    };
-    if !input.chars().any(terminator) {
-        return Cow::Borrowed(input);
-    }
-
-    let mut out = String::with_capacity(input.len());
-    let mut chars = input.chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '\r' => {
-                let paired = matches!(chars.peek(), Some('\n'))
-                    || (version == Version::V11
-                        && matches!(chars.peek(), Some('\u{85}')));
-                if paired {
-                    // The pair is one line ending; drop the second half.
-                    let _ = chars.next();
-                }
-                out.push('\n');
-            }
-            '\u{85}' | '\u{2028}' if version == Version::V11 => {
-                out.push('\n');
-            }
-            other => out.push(other),
-        }
-    }
-    Cow::Owned(out)
-}
-
 /// Parse a document whose line endings are already normalised.
 fn parse_normalized(
     input: &str,
     limits: Limits,
     version: Version,
     external: &dyn crate::external::ExternalSource,
+    markup: usize,
 ) -> Result<Document> {
-    limits.check_nodes(0, 1, 0)?;
-    // `document ::= prolog element Misc*` with
-    // `prolog ::= XMLDecl? Misc*` -- the declaration comes first or not
-    // at all. Whitespace before it is not `Misc` appearing early, it is
-    // a malformed document, and skipping leading whitespace before
-    // looking for `<?xml` accepted it. The check is the one `prepare`
-    // makes for the streaming reader: this copy kept trimming Rust's
-    // whitespace after that one moved to XML's.
-    check_prolog_shape(input)?;
-    // Checked once over the whole input rather than at each construct.
-    // The `Char` production applies everywhere — content, attribute
-    // values, comments, even the DTD — so a per-construct check would
-    // have to be repeated in a dozen places and would be forgotten in
-    // the thirteenth. One pass is also faster than one branch per
-    // character in the hot loops.
-    if let Some((offset, c)) = input
-        .char_indices()
-        .find(|(_, c)| !is_literal_char_for(*c, version))
-    {
-        return Err(Error::new(ErrorKind::IllegalCharacter(c), offset));
-    }
-
+    // The prolog's shape and the `Char` production were checked by
+    // `checked_text`, once over the whole input rather than at each
+    // construct. The `Char` production applies everywhere -- content,
+    // attribute values, comments, even the DTD -- so a per-construct
+    // check would have to be repeated in a dozen places and would be
+    // forgotten in the thirteenth.
     let mut p = Parser {
         input,
         bytes: input.as_bytes(),
         pos: 0,
-        // One byte-scan to size the arena. Every element, comment and
-        // processing instruction begins with `<`, and text nodes are
-        // bounded by them. Counting runs at memory speed; the
-        // reallocate-and-copy it avoids does not.
-        doc: Box::new(Document::with_capacity(arena_capacity(input, &limits))),
+        // Sized from the count of `<`, made in the same pass as the
+        // checks. Every element, comment and processing instruction
+        // begins with `<`, and text nodes are bounded by them.
+        doc: Box::new(Document::with_capacity(arena_capacity(markup, &limits))),
         name_index: alloc::collections::BTreeMap::new(),
         external,
         ns: Namespaces::default(),
