@@ -17,7 +17,7 @@ use alloc::vec::Vec;
 use crate::error::{Error, ErrorKind, Result};
 use crate::limits::Limits;
 pub(crate) use crate::swar::normalize_line_endings;
-use crate::swar::{Prescan, prescan};
+use crate::swar::{self, Prescan, prescan};
 use crate::tree::{Chars, Document, ExpandedName, NameId, NodeData, NodeId};
 use crate::xml::is_xml_char_for;
 pub(crate) use crate::xml::{
@@ -1431,35 +1431,8 @@ impl<'a> Parser<'a> {
             .check_nodes(self.doc.len(), additional, self.pos)
     }
 
-    #[inline]
-    const fn has_byte(v: u64, b: u8) -> bool {
-        let splat = u64::from_ne_bytes([b; 8]);
-        let x = v ^ splat;
-        (x.wrapping_sub(0x0101_0101_0101_0101) & !x & 0x8080_8080_8080_8080)
-            != 0
-    }
-
-    #[inline]
-    const fn has_text_delimiter(v: u64) -> bool {
-        Self::has_byte(v, b'<') || Self::has_byte(v, b'&')
-    }
-
-    #[inline]
-    const fn has_attr_delimiter(v: u64, quote: u8) -> bool {
-        Self::has_byte(v, quote)
-            || Self::has_byte(v, b'&')
-            || Self::has_byte(v, b'<')
-    }
-
     pub(crate) fn parse_text_run(&mut self, out: &mut Run) -> Result<()> {
         while self.pos < self.bytes.len() {
-            // `CharData ::= [^<&]* - ([^<&]* ']]>' [^<&]*)`. The
-            // sequence is forbidden literally so that a reader can
-            // always tell where a CDATA section ends; it must be
-            // written `]]&gt;`.
-            if self.starts_with("]]>") {
-                return Err(Error::new(ErrorKind::IllegalCdataEnd, self.pos));
-            }
             match self.bytes[self.pos] {
                 b'<' => break,
                 b'&' => self.text_reference(out)?,
@@ -1507,34 +1480,38 @@ impl<'a> Parser<'a> {
 
     /// Literal character data up to the next `<` or `&`, joined to
     /// `out` as a slice of the input.
+    ///
+    /// `CharData ::= [^<&]* - ([^<&]* ']]>' [^<&]*)`. The sequence is
+    /// forbidden literally so that a reader can always tell where a
+    /// CDATA section ends; it must be written `]]&gt;`. It is looked
+    /// for in the same scan that finds the end of the run, at each
+    /// `]`, rather than by searching the run again afterwards.
     fn text_chars(&mut self, out: &mut Run) -> Result<()> {
         let start = self.pos;
-        while self.pos + 8 <= self.bytes.len() {
-            let Ok(chunk) = self.bytes[self.pos..self.pos + 8].try_into()
-            else {
-                break;
-            };
-            let v = u64::from_ne_bytes(chunk);
-            if Self::has_text_delimiter(v) {
-                break;
+        let bytes = self.bytes;
+        let mut at = start;
+        let end = loop {
+            let stop = swar::find_by(
+                bytes,
+                at,
+                |v| {
+                    swar::eq_mask(v, b'<')
+                        | swar::eq_mask(v, b'&')
+                        | swar::eq_mask(v, b']')
+                },
+                |b| matches!(b, b'<' | b'&' | b']'),
+            )
+            .unwrap_or(bytes.len());
+            if bytes.get(stop) != Some(&b']') {
+                break stop;
             }
-            self.pos += 8;
-        }
-        while self.pos < self.bytes.len()
-            && self.bytes[self.pos] != b'<'
-            && self.bytes[self.pos] != b'&'
-        {
-            self.pos += 1;
-        }
-        // The check at the top of the run's loop only sees the first
-        // byte of a run. Everything after it was consumed here without
-        // being looked at, so `]]]>`, `abc]]>def` and the text left
-        // over after a nested CDATA section all passed.
-        let run = &self.input[start..self.pos];
-        if let Some(at) = run.find("]]>") {
-            return Err(Error::new(ErrorKind::IllegalCdataEnd, start + at));
-        }
-        out.push_slice(start, run, self.input);
+            if bytes[stop..].starts_with(b"]]>") {
+                return Err(Error::new(ErrorKind::IllegalCdataEnd, stop));
+            }
+            at = stop + 1;
+        };
+        self.pos = end;
+        out.push_slice(start, &self.input[start..end], self.input);
         Ok(())
     }
 
@@ -2001,24 +1978,17 @@ impl<'a> Parser<'a> {
         // this the run swallowed it, so `a="<x"` was rejected and
         // `a="1 < 2"` was not.
         let s = self.pos;
-        while self.pos + 8 <= self.bytes.len() {
-            let Ok(chunk) = self.bytes[self.pos..self.pos + 8].try_into()
-            else {
-                break;
-            };
-            let v = u64::from_ne_bytes(chunk);
-            if Self::has_attr_delimiter(v, quote) {
-                break;
-            }
-            self.pos += 8;
-        }
-        while self.pos < self.bytes.len()
-            && self.bytes[self.pos] != quote
-            && self.bytes[self.pos] != b'&'
-            && self.bytes[self.pos] != b'<'
-        {
-            self.pos += 1;
-        }
+        self.pos = swar::find_by(
+            self.bytes,
+            s,
+            |v| {
+                swar::eq_mask(v, quote)
+                    | swar::eq_mask(v, b'&')
+                    | swar::eq_mask(v, b'<')
+            },
+            |b| b == quote || b == b'&' || b == b'<',
+        )
+        .unwrap_or(self.bytes.len());
         // Normalisation only rewrites a value that contains a tab or a
         // line break, which almost none do. When it would change
         // nothing, the value is a slice of the input and costs nothing.
