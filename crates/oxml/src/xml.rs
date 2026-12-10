@@ -98,3 +98,74 @@ pub(crate) fn is_name_char(c: char) -> bool {
         || c as u32 == 0xB7
         || matches!(c as u32, 0x300..=0x36F | 0x203F..=0x2040)
 }
+
+/// Names in ASCII, by table.
+///
+/// Every edition agrees on which ASCII characters may start a name and
+/// which may continue one (a test below holds the tables to both
+/// editions' rules), so the common case needs neither a `char` decode
+/// nor a range match.
+pub(crate) mod names {
+    /// The table's bit for `NameStartChar`.
+    const START: u8 = 1;
+    /// The table's bit for `NameChar`.
+    const CHAR: u8 = 2;
+
+    /// One entry per ASCII byte.
+    static TABLE: [u8; 128] = table();
+
+    const fn table() -> [u8; 128] {
+        let mut t = [0u8; 128];
+        let mut i = 0;
+        while i < 128 {
+            #[allow(clippy::cast_possible_truncation)]
+            let b = i as u8;
+            let start = b.is_ascii_alphabetic() || b == b'_' || b == b':';
+            let char = start || b.is_ascii_digit() || b == b'-' || b == b'.';
+            t[i] = if start { START } else { 0 } | if char { CHAR } else { 0 };
+            i += 1;
+        }
+        t
+    }
+
+    /// Whether the ASCII byte `b` may start a name.
+    pub(crate) fn ascii_start(b: u8) -> bool {
+        TABLE.get(usize::from(b)).is_some_and(|t| t & START != 0)
+    }
+
+    /// How many leading bytes of `bytes` are ASCII name characters.
+    pub(crate) fn ascii_run(bytes: &[u8]) -> usize {
+        bytes
+            .iter()
+            .position(|&b| {
+                TABLE.get(usize::from(b)).is_none_or(|t| t & CHAR == 0)
+            })
+            .unwrap_or(bytes.len())
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn the_table_agrees_with_both_editions() {
+            for b in 0..128u8 {
+                let c = char::from(b);
+                for (start, char) in [
+                    (
+                        super::super::is_name_start(c),
+                        super::super::is_name_char(c),
+                    ),
+                    (
+                        crate::names4e::is_name_start_4e(c),
+                        crate::names4e::is_name_char_4e(c),
+                    ),
+                ] {
+                    assert_eq!(ascii_start(b), start, "start {b:#x}");
+                    assert_eq!(ascii_run(&[b]) == 1, char, "char {b:#x}");
+                }
+            }
+            assert_eq!(ascii_run("ab:c-d.9\u{e9}x".as_bytes()), 8);
+        }
+    }
+}

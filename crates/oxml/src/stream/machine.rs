@@ -257,10 +257,24 @@ impl<'e> Core<'e> {
     ///
     /// [`needs_input`]: Core::needs_input
     pub fn next_event(&mut self) -> Result<Option<BorrowedEvent<'_>>> {
+        if self.pending_end.is_none() {
+            self.prepare()?;
+        }
+        self.next_prepared()
+    }
+
+    /// [`Self::next_event`] for a caller that has just called
+    /// [`Self::prepare`] and fed nothing since.
+    ///
+    /// `prepare` is idempotent, so the readers' loops, which call it
+    /// to learn whether input is needed, need not pay for it twice per
+    /// event.
+    pub(crate) fn next_prepared(
+        &mut self,
+    ) -> Result<Option<BorrowedEvent<'_>>> {
         if let Some(pending) = self.pending_end.take() {
             return Ok(Some(pending.into_event()));
         }
-        self.prepare()?;
         if !self.ready() {
             return Ok(None);
         }
@@ -284,8 +298,13 @@ impl<'e> Core<'e> {
         self.pending_end = pending;
         // Over the fields rather than through a method, because the
         // event still borrows the text.
-        self.whole =
-            whole(&mut self.probe, &self.text, &mut self.cursor, self.end.eof);
+        self.whole = whole(
+            &mut self.probe,
+            &self.text,
+            &mut self.cursor,
+            self.end.eof,
+            !self.compacts,
+        );
         self.end.done = false;
         Ok(Some(event))
     }
@@ -332,6 +351,7 @@ impl<'e> Core<'e> {
                     &core.text,
                     &mut core.cursor,
                     core.end.eof,
+                    !core.compacts,
                 );
             }
             Ok(())
@@ -462,8 +482,13 @@ impl<'e> Core<'e> {
         if !self.settled() {
             return Ok(());
         }
-        self.whole =
-            whole(&mut self.probe, &self.text, &mut self.cursor, self.end.eof);
+        self.whole = whole(
+            &mut self.probe,
+            &self.text,
+            &mut self.cursor,
+            self.end.eof,
+            !self.compacts,
+        );
         self.check_construct()
     }
 
@@ -535,15 +560,24 @@ fn yielded(
 ///
 /// A free function over the fields rather than a method, so it can be
 /// called while an event still borrows the text.
+///
+/// `complete` is set when the reader was handed the whole document at
+/// once: every construct has then arrived, and nothing reads the
+/// probe, which only bounds a construct being buffered, so finding
+/// where each one ends was a second scan of the document for nothing.
 fn whole(
     probe: &mut Option<Probe>,
     text: &str,
     cursor: &mut Cursor,
     eof: bool,
+    complete: bool,
 ) -> bool {
     let in_content = !cursor.open.is_empty();
     if !in_content {
         cursor.pos = skip_whitespace(text, cursor.pos);
+    }
+    if complete {
+        return true;
     }
     let start = cursor.pos;
     let probe = probe.get_or_insert_with(|| Probe::at(start));

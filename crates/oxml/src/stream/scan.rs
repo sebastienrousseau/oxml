@@ -11,129 +11,141 @@
 //! expansion budget.
 
 use alloc::borrow::{Cow, ToOwned};
-use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::event::BorrowedEvent;
 use crate::error::{Error, ErrorKind, Result};
-use crate::parser::{Parser, Run, SeenAttributes, Version};
+use crate::parser::{Parser, RawAttr, Run, SeenAttributes, State, Version};
 use crate::tree::{Chars, ExpandedName};
 use crate::{Document, Limits};
 
 /// Parser state that outlives a single event.
 #[derive(Debug)]
 pub(super) struct Carried {
-    /// Boxed, so lending it to a parser for each event moves a
-    /// pointer rather than the whole arena header; `None` only while
-    /// it is lent. Moving it by value, twice per event, cost the
-    /// reader about a fifth of its throughput.
-    document: Option<Box<Document>>,
-    namespaces: crate::parser::Namespaces,
-    names: alloc::collections::BTreeMap<String, Vec<u32>>,
-    version: Version,
+    /// The reader's own copy of the limits, for the checks it makes
+    /// around the parser.
     pub(super) limits: Limits,
-    depth: usize,
-    /// Declarations from the internal subset.
+    /// The parser's state between events: the namespaces in scope,
+    /// the declarations from the internal subset (carried because the
+    /// `DOCTYPE` is consumed by the first event and its entities are
+    /// referenced by later ones), what is left of the document's
+    /// entity-expansion budget (per document, not per event:
+    /// rebuilding it each scan handed a bomb split across fifty text
+    /// nodes fifty full budgets), and the name table.
     ///
-    /// Carried because the `DOCTYPE` is consumed by the first event
-    /// and its entities are referenced by later ones.
-    dtd: Option<crate::dtd::Dtd>,
-    /// Whether the document declared `standalone="yes"`.
-    standalone: bool,
-    /// What is left of the document's entity-expansion budget.
-    ///
-    /// Per document, not per event. Rebuilding it each scan handed a
-    /// bomb split across fifty text nodes fifty full budgets.
-    entity_budget: usize,
-    /// Validated entity replacement texts, keyed by entity name and
-    /// the namespace bindings active when referenced.
-    entity_cache: alloc::collections::BTreeSet<(String, u64)>,
+    /// A parser is made for each event *over* it, by reference.
+    /// Moving it into the parser and back, twice per event, cost the
+    /// reader about a sixth of its time.
+    state: State,
 }
 
 impl Carried {
     pub(super) fn new(limits: Limits) -> Self {
         Self {
-            document: Some(Box::new(Document::placeholder())),
-            namespaces: crate::parser::Namespaces::default(),
-            names: alloc::collections::BTreeMap::new(),
-            version: Version::V10,
             limits,
-            depth: 0,
-            dtd: None,
-            standalone: false,
-            entity_budget: limits.max_entity_expansion,
-            entity_cache: alloc::collections::BTreeSet::new(),
+            state: State::new(
+                Document::placeholder(),
+                limits,
+                Version::V10,
+                false,
+            ),
         }
     }
 
     /// What the XML declaration settled.
     pub(super) fn declare(&mut self, version: Version, standalone: bool) {
-        self.version = version;
-        self.standalone = standalone;
+        self.state.version = version;
+        self.state.standalone = standalone;
     }
 
-    /// A parser over `text` holding this state, to be given back by
-    /// [`Self::reclaim`].
+    /// A parser over `text` working on this state.
     fn lend<'a>(
-        &mut self,
+        &'a mut self,
         text: &'a str,
         pos: usize,
         external: &'a dyn crate::external::ExternalSource,
     ) -> Parser<'a> {
+        self.trim();
         Parser {
             input: text,
             bytes: text.as_bytes(),
             pos,
-            doc: self
-                .document
-                .take()
-                .unwrap_or_else(|| Box::new(Document::placeholder())),
-            name_index: core::mem::take(&mut self.names),
+            st: &mut self.state,
             external,
-            ns: core::mem::take(&mut self.namespaces),
-            depth: self.depth,
-            limits: self.limits,
-            dtd: self.dtd.take(),
-            version: self.version,
-            entity_budget: self.entity_budget,
             entity_depth: 0,
-            standalone: self.standalone,
-            entity_cache: core::mem::take(&mut self.entity_cache),
             validating: false,
         }
     }
 
-    /// Take the state back from a parser [`Self::lend`] made.
+    /// Empty the caches that have grown past [`Self::CACHE_CAP`].
     ///
     /// The interned names and the checked-entity cache are caches: no
     /// name id outlives the event that made it (open elements are kept
     /// by name in [`Cursor::open`]), and an entity dropped from the
     /// cache is only checked again. So past [`Self::CACHE_CAP`] entries
-    /// each is emptied, which keeps a stream of unique names in bounded
-    /// memory; they only grew before.
-    fn reclaim(&mut self, parser: Parser<'_>) {
-        self.depth = parser.depth;
-        self.namespaces = parser.ns;
-        self.dtd = parser.dtd;
-        self.entity_budget = parser.entity_budget;
-        if parser.doc.names.len() > Self::CACHE_CAP {
-            self.document = Some(Box::new(Document::placeholder()));
-            self.names = alloc::collections::BTreeMap::new();
-        } else {
-            self.document = Some(parser.doc);
-            self.names = parser.name_index;
+    /// each is emptied before the next event, which keeps a stream of
+    /// unique names in bounded memory; they only grew before.
+    fn trim(&mut self) {
+        if self.state.doc.names.len() > Self::CACHE_CAP {
+            *self.state.doc = Document::placeholder();
+            self.state.name_index = alloc::collections::BTreeMap::new();
+            self.state.recent.clear();
         }
-        self.entity_cache = if parser.entity_cache.len() > Self::CACHE_CAP {
-            alloc::collections::BTreeSet::new()
-        } else {
-            parser.entity_cache
-        };
+        if self.state.entity_cache.len() > Self::CACHE_CAP {
+            self.state.entity_cache = alloc::collections::BTreeSet::new();
+        }
     }
 
     /// Entries the name table or the entity cache may hold between
     /// events before they are emptied.
     const CACHE_CAP: usize = 4_096;
+}
+
+/// The elements currently open, innermost last.
+///
+/// Their qualified names share one buffer, end to end, where a
+/// `String` per open element cost an allocation for every element
+/// read. The buffer holds what the stack of strings held, so it is
+/// bounded the same way: by `max_depth` names of at most
+/// `max_name_length` bytes.
+#[derive(Debug)]
+pub(super) struct Open {
+    /// Every open element's qualified name, outermost first.
+    qnames: String,
+    /// Per open element: where its name starts in `qnames`, and the
+    /// expanded name its end event carries.
+    names: Vec<(usize, ExpandedName)>,
+}
+
+impl Open {
+    const fn new() -> Self {
+        Self {
+            qnames: String::new(),
+            names: Vec::new(),
+        }
+    }
+
+    pub(super) fn is_empty(&self) -> bool {
+        self.names.is_empty()
+    }
+
+    fn push(&mut self, qname: &str, name: ExpandedName) {
+        self.names.push((self.qnames.len(), name));
+        self.qnames.push_str(qname);
+    }
+
+    /// The innermost open element's qualified name.
+    fn innermost(&self) -> Option<&str> {
+        self.names.last().map(|(at, _)| &self.qnames[*at..])
+    }
+
+    /// Close the innermost element, returning its expanded name.
+    fn pop(&mut self) -> Option<ExpandedName> {
+        let (at, name) = self.names.pop()?;
+        self.qnames.truncate(at);
+        Some(name)
+    }
 }
 
 /// Where the scan has reached in the document.
@@ -142,7 +154,7 @@ pub(super) struct Cursor {
     /// Scanner position, carried between events.
     pub(super) pos: usize,
     /// Names of the elements currently open, innermost last.
-    pub(super) open: Vec<(String, ExpandedName)>,
+    pub(super) open: Open,
     /// Whether the XML declaration has been consumed.
     started: bool,
     /// Whether the one permitted root element has been seen.
@@ -162,7 +174,7 @@ impl Cursor {
     pub(super) const fn new() -> Self {
         Self {
             pos: 0,
-            open: Vec::new(),
+            open: Open::new(),
             started: false,
             seen_root: false,
             prolog_doctypes: true,
@@ -231,7 +243,7 @@ pub(super) enum Scanned<'a> {
 /// `text`, which the caller owns.
 fn with_parser<'a, T>(
     text: &'a str,
-    carried: &mut Carried,
+    carried: &'a mut Carried,
     cursor: &mut Cursor,
     external: &'a dyn crate::external::ExternalSource,
     f: impl FnOnce(&mut Parser<'a>, &mut Cursor) -> Result<T>,
@@ -239,14 +251,13 @@ fn with_parser<'a, T>(
     let mut parser = carried.lend(text, cursor.pos, external);
     let result = f(&mut parser, cursor);
     cursor.pos = parser.pos;
-    carried.reclaim(parser);
     result
 }
 
 /// Scan the construct at the cursor: an event, or the end.
 pub(super) fn scan<'a>(
     text: &'a str,
-    carried: &mut Carried,
+    carried: &'a mut Carried,
     cursor: &mut Cursor,
     external: &'a dyn crate::external::ExternalSource,
 ) -> Result<Scanned<'a>> {
@@ -268,9 +279,10 @@ pub(super) fn skip_eventless<'a>(
     external: &'a dyn crate::external::ExternalSource,
 ) -> Result<bool> {
     // Inside the root element nothing is eventless, and this is asked
-    // before every event. Answering before a parser is lent saves a
-    // lend and reclaim per event, which cost the reader about half its
-    // throughput. The same answer `eventless_step` gives.
+    // before every event. Answering before a parser is made saves one
+    // per event, which, when making it moved the parser's state in and
+    // out, cost the reader about half its throughput. The same answer
+    // `eventless_step` gives.
     if cursor.started && !cursor.open.is_empty() {
         return Ok(false);
     }
@@ -282,7 +294,7 @@ fn eventless_step(
     cursor: &mut Cursor,
 ) -> Result<bool> {
     if !cursor.started {
-        parser.limits.check_nodes(0, 1, 0)?;
+        parser.st.limits.check_nodes(0, 1, 0)?;
         declaration(parser)?;
         cursor.started = true;
         return Ok(true);
@@ -337,7 +349,7 @@ fn tally_text(
     parser: &Parser<'_>,
 ) -> Result<()> {
     if matches!(event, BorrowedEvent::Text(t) if !t.is_empty()) {
-        nodes.add(1, parser.limits, parser.pos)?;
+        nodes.add(1, parser.st.limits, parser.pos)?;
     }
     Ok(())
 }
@@ -430,7 +442,8 @@ fn at_end(seen_root: bool, pos: usize) -> Result<Scanned<'static>> {
 /// [`Cursor::prolog_doctypes`]), and agreement with it is the
 /// contract.
 fn doctype(parser: &mut Parser<'_>, cursor: &Cursor) -> Result<()> {
-    if !cursor.prolog_doctypes && (cursor.seen_root || parser.dtd.is_some()) {
+    if !cursor.prolog_doctypes && (cursor.seen_root || parser.st.dtd.is_some())
+    {
         return Err(Error::new(ErrorKind::TrailingContent, parser.pos));
     }
     parser.skip_doctype()
@@ -443,7 +456,7 @@ fn misc<'a>(
     nodes: &mut NodeTally,
 ) -> Result<Option<BorrowedEvent<'a>>> {
     if parser.starts_with("<!--") || parser.starts_with("<?") {
-        nodes.add(1, parser.limits, parser.pos)?;
+        nodes.add(1, parser.st.limits, parser.pos)?;
     }
     if parser.starts_with("<!--") {
         let c = parser.parse_comment()?;
@@ -478,7 +491,12 @@ fn char_data<'a>(parser: &mut Parser<'a>) -> Result<BorrowedEvent<'a>> {
     }
     // The same limit the tree parser applies when it flushes a run
     // into a text node.
-    if parser.limits.max_text_length.is_some_and(|m| run.len() > m) {
+    if parser
+        .st
+        .limits
+        .max_text_length
+        .is_some_and(|m| run.len() > m)
+    {
         return Err(Error::new(ErrorKind::TextTooLong, parser.pos));
     }
     Ok(BorrowedEvent::Text(run_to_cow(parser.input, &run)))
@@ -487,7 +505,7 @@ fn char_data<'a>(parser: &mut Parser<'a>) -> Result<BorrowedEvent<'a>> {
 /// An end tag, which must close the innermost open element.
 fn end_tag<'a>(
     parser: &mut Parser<'a>,
-    open: &mut Vec<(String, ExpandedName)>,
+    open: &mut Open,
 ) -> Result<Scanned<'a>> {
     let start = parser.pos;
     parser.pos += 2;
@@ -499,34 +517,29 @@ fn end_tag<'a>(
     parser.pos += 1;
     // `open` is non-empty: an end tag at top level was reported by
     // `outside_root` before reaching here.
-    let (expected, name) = open.pop().expect("inside an element");
+    let expected = open.innermost().expect("inside an element");
     if close != expected {
         return Err(Error::new(
             ErrorKind::MismatchedEndTag {
-                expected,
+                expected: expected.to_owned(),
                 found: close.to_owned(),
             },
             start,
         ));
     }
-    parser.ns.pop_scope();
-    parser.depth -= 1;
+    let name = open.pop().expect("inside an element");
+    parser.st.ns.pop_scope();
+    parser.st.depth -= 1;
+    // The end tag repeats the start tag's name, so its prefix is
+    // borrowed from the input rather than kept for it.
     Ok(Scanned::Event(BorrowedEvent::EndElement {
         name,
-        prefix: prefix_from(expected),
+        prefix: prefix_of(close).map(Cow::Borrowed),
     }))
 }
 
-/// The prefix of a qualified name the stack owned, reusing its
-/// allocation rather than copying the part before the colon.
-fn prefix_from(mut qname: String) -> Option<Cow<'static, str>> {
-    let colon = qname.find(':')?;
-    qname.truncate(colon);
-    Some(Cow::Owned(qname))
-}
-
 fn prefix_of(qname: &str) -> Option<&str> {
-    qname.split_once(':').map(|(prefix, _)| prefix)
+    qname.bytes().position(|b| b == b':').map(|at| &qname[..at])
 }
 
 /// A start tag, and the end event a self-closing one implies.
@@ -537,7 +550,7 @@ fn start_tag<'a>(
     // Before scanning, not after. `parse_element` checks depth on
     // entry, so for a malformed tag at the limit the tree parser
     // reports the depth and the reader must too.
-    if parser.depth >= parser.limits.max_depth {
+    if parser.st.depth >= parser.st.limits.max_depth {
         return Err(Error::new(ErrorKind::DepthLimitExceeded, parser.pos));
     }
     let tag = parser.scan_start_tag()?;
@@ -546,10 +559,10 @@ fn start_tag<'a>(
     // The tree parser's arena holds the element, a node per attribute,
     // a node per declaration and, on the root element, one for the
     // `xml` prefix every document has.
-    let is_root = parser.depth == 0;
+    let is_root = parser.st.depth == 0;
     cursor.nodes.add(
         1 + attributes.len() + tag.declared.len() + usize::from(is_root),
-        parser.limits,
+        parser.st.limits,
         parser.pos,
     )?;
     let name = resolve(parser, tag.qname, true, at)?;
@@ -560,15 +573,15 @@ fn start_tag<'a>(
         namespaces: namespaces(tag.declared),
     };
     if tag.self_closing {
-        parser.ns.pop_scope();
+        parser.st.ns.pop_scope();
         let pending = Pending {
             name,
             prefix: prefix_of(tag.qname).map(ToOwned::to_owned),
         };
         return Ok(Scanned::SelfClosed(start, pending));
     }
-    parser.depth += 1;
-    cursor.open.push((tag.qname.to_owned(), name));
+    parser.st.depth += 1;
+    cursor.open.push(tag.qname, name);
     Ok(Scanned::Event(start))
 }
 
@@ -592,6 +605,7 @@ fn resolve(
 ) -> Result<ExpandedName> {
     let id = parser.intern_qname(qname, is_element, at)?;
     Ok(parser
+        .st
         .doc
         .name(id)
         .cloned()
@@ -606,7 +620,7 @@ fn resolve(
 /// spelled.
 fn attributes<'a>(
     parser: &mut Parser<'a>,
-    raw_attrs: Vec<(&'a str, Run)>,
+    mut raw_attrs: Vec<RawAttr>,
     element: &str,
     at: usize,
 ) -> Result<Vec<(ExpandedName, Cow<'a, str>)>> {
@@ -614,18 +628,21 @@ fn attributes<'a>(
     // The tree parser's check, so a wide element costs a set lookup per
     // attribute rather than a scan of every earlier one.
     let mut seen = SeenAttributes::default();
-    for (raw, value) in raw_attrs {
+    let input = parser.input;
+    for attr in raw_attrs.drain(..) {
+        let (raw, value) = (attr.name(input), attr.value);
         if raw == "xmlns" || raw.starts_with("xmlns:") {
             continue;
         }
         let id = parser.intern_qname(raw, false, at)?;
-        if !seen.insert(id, &parser.doc.names) {
+        if !seen.insert(id, &parser.st.doc.names) {
             return Err(Error::new(
                 ErrorKind::DuplicateAttribute(raw.to_owned()),
                 at,
             ));
         }
         let name = parser
+            .st
             .doc
             .name(id)
             .cloned()
@@ -633,12 +650,14 @@ fn attributes<'a>(
         // XML 1.0 section 3.3.3: a value whose declared type is not
         // `CDATA` gets a second pass, as the tree parser gives it.
         let tokenized = parser
+            .st
             .dtd
             .as_ref()
             .is_some_and(|d| d.is_tokenized_attribute(element, raw));
         attributes
             .push((name, attribute_value(parser.input, &value, tokenized)));
     }
+    parser.st.attrs = raw_attrs;
     Ok(attributes)
 }
 

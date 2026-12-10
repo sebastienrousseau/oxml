@@ -25,6 +25,37 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
   default walk now checks its depth through the proved
   `enter_entity`, with the same boundary.
 
+### Changed
+
+- **The tree parser and the streaming reader are both more than twice
+  as fast (WP-PERF1).** On the paired benchmark, 855 KB catalogue,
+  x86_64, median of seven runs: `oxml::parse` went from 0.42× to 0.96×
+  `roxmltree`, and `oxml::stream::Reader` from 0.12× to 0.29×
+  `quick-xml`. No public API changed. What changed:
+  - The four passes made over the input before parsing it (the
+    line-ending search, the `Char` check, the `<` count for the arena,
+    and the copy) are one, eight bytes at a time with SWAR on `u64` in
+    safe code. A document with a carriage return is normalised a
+    segment at a time and scanned again, so error offsets are still
+    offsets into the normalised text.
+  - The end of a text run and a forbidden `]]>` are found in one scan;
+    attribute values use the same search.
+  - ASCII name characters are read by table, and a qualified name is
+    split at its colon once rather than three times.
+  - A repeated element or attribute name is found by its spelling in a
+    64-slot cache keyed by the namespace scope; a miss falls back to
+    the ordered map, so no input costs more than before.
+  - The streaming reader no longer searches ahead for the end of each
+    construct when it holds the whole document, no longer copies each
+    open element's name, lends its parser the state it keeps by
+    reference instead of moving it in and out per event, and prepares
+    once per event rather than twice.
+- **Allocations: 0.50 per node to 0.01, and 2.75 per event to 2.13.**
+  A start tag's attribute lists are kept between elements rather than
+  allocated for each element with an attribute. 2.13 is the floor for
+  owned events, which own their names and text. `tests/allocations.rs`
+  holds both figures to new ceilings.
+
 ## [0.0.22] - 2026-12-09
 
 ### Changed

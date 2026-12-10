@@ -16,5 +16,4 @@ crates/oxml/src/parser.rs	Parser<'a>::parse_entity_body	12	10	22	35
 crates/oxml/src/parser.rs	Parser<'a>::push_namespace_nodes	3	2	35	31
 crates/oxml/src/parser.rs	check_text_decl	14	9	25	47
 crates/oxml/src/parser.rs	decode_predefined	13	3	11	22
-crates/oxml/src/parser.rs	normalize_line_endings	14	11	32	34
 crates/oxml/src/parser.rs	validate_xml_declaration	24	14	58	95

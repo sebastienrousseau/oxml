@@ -262,3 +262,51 @@ fn unterminated_constructs_are_rejected_not_hung() {
         assert!(parse(src).is_err(), "should reject: {src}");
     }
 }
+
+/// A name spelled the same way resolves afresh wherever the bindings
+/// in scope differ: the parser remembers recently interned names by
+/// spelling, and a remembered name must never outlive the bindings it
+/// was resolved under.
+#[test]
+fn a_rebound_prefix_resolves_afresh_in_tree_and_stream() {
+    let source = r#"<r><a xmlns:p="u1"><p:x p:y="1"/></a><a xmlns:p="u2"><p:x p:y="2"/></a><a xmlns="d"><x y="3"/></a><a xmlns="d"><b xmlns=""><x/></b></a><x/></r>"#;
+    let expected = [
+        (Some("u1"), "x"),
+        (Some("u2"), "x"),
+        (Some("d"), "x"),
+        (None, "x"),
+        (None, "x"),
+    ];
+
+    let doc = oxml::parse(source).expect("well-formed");
+    let tree: Vec<_> = doc
+        .descendants()
+        .filter_map(|id| doc.element_name(id))
+        .filter(|n| n.local == "x")
+        .map(|n| (n.namespace.clone(), n.local.clone()))
+        .collect();
+
+    let mut stream = Vec::new();
+    let mut attrs = Vec::new();
+    let mut reader = oxml::stream::Reader::new(source).expect("well-formed");
+    while let Some(event) = reader.next_event().expect("well-formed") {
+        if let oxml::stream::Event::StartElement {
+            name, attributes, ..
+        } = event
+            && name.local == "x"
+        {
+            stream.push((name.namespace.clone(), name.local.clone()));
+            attrs.extend(attributes.into_iter().map(|(n, _)| n.namespace));
+        }
+    }
+
+    let expected: Vec<_> = expected
+        .iter()
+        .map(|(ns, l)| (ns.map(str::to_owned), (*l).to_owned()))
+        .collect();
+    assert_eq!(tree, expected);
+    assert_eq!(stream, expected);
+    // Prefixed attributes take the prefix's namespace; unprefixed ones
+    // none, whatever the default namespace.
+    assert_eq!(attrs, [Some("u1".to_owned()), Some("u2".to_owned()), None]);
+}

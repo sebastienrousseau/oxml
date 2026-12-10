@@ -161,7 +161,7 @@ fn corpus(elements: usize) -> String {
 
 #[test]
 fn a_parse_costs_a_bounded_number_of_allocations_per_node() {
-    // The README publishes 0.50. The ceiling sits just above the
+    // The README publishes 0.01. The ceiling sits just above the
     // measured figure: close enough that a regression trips it, loose
     // enough that allocator capacity growth does not. It has come down
     // from 4.5 as child and attribute lists were flattened, names
@@ -172,7 +172,12 @@ fn a_parse_costs_a_bounded_number_of_allocations_per_node() {
     // text nodes, comments and attribute values are ranges into it
     // rather than strings of their own, so a document that expands no
     // entities allocates nothing for its character data at all.
-    const CEILING: f64 = 0.6;
+    //
+    // The step from 0.50 to 0.01 is the start tag's attribute lists,
+    // as written and as resolved, being kept between elements rather
+    // than allocated for each element that has an attribute. What is
+    // left is the arenas, which grow by doubling.
+    const CEILING: f64 = 0.05;
 
     let source = corpus(2_000);
     let (doc, allocations) =
@@ -187,7 +192,7 @@ fn a_parse_costs_a_bounded_number_of_allocations_per_node() {
     assert!(
         per_node <= CEILING,
         "{per_node:.2} allocations per node exceeds the ceiling of \
-         {CEILING:.1}; the README publishes 1.13"
+         {CEILING:.2}; the README publishes 0.01"
     );
 }
 
@@ -298,10 +303,20 @@ fn reading_events_allocation_cost() {
         n
     });
 
+    let per_event = stream_allocs as f64 / events as f64;
     println!(
         "parse: {parse_allocs} allocations; stream: {stream_allocs} for \
-         {events} events = {:.2} per event",
-        stream_allocs as f64 / events as f64
+         {events} events = {per_event:.2} per event"
+    );
+    // An owned event owns its strings, so this cannot reach zero: per
+    // item of the corpus, the eight events own 17 strings and vectors
+    // between them, 2.13 per event, and that is the measured figure.
+    // The ceiling sits just above it. It was 2.75 while the reader
+    // also copied each open element's name and allocated an attribute
+    // list for every start tag that had one.
+    assert!(
+        per_event <= 2.2,
+        "{per_event:.2} allocations per event exceeds the ceiling of 2.2"
     );
 }
 

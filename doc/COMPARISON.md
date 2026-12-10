@@ -60,7 +60,7 @@ the caller's string, the document **owns** its input and a node's text
 is a range into that. It costs one copy of the document and means no
 lifetime parameter, which is what makes `parse_bytes` on a UTF-16
 document work at all -- there, the decoded string is a temporary with
-nothing to borrow from. The measured cost is **0.50 allocations per
+nothing to borrow from. The measured cost is **0.01 allocations per
 node**, down from 4.13.
 
 `roxmltree` has no XPath. If you need queries, you are writing the
