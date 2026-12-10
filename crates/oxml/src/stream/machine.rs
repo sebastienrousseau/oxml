@@ -257,10 +257,24 @@ impl<'e> Core<'e> {
     ///
     /// [`needs_input`]: Core::needs_input
     pub fn next_event(&mut self) -> Result<Option<BorrowedEvent<'_>>> {
+        if self.pending_end.is_none() {
+            self.prepare()?;
+        }
+        self.next_prepared()
+    }
+
+    /// [`Self::next_event`] for a caller that has just called
+    /// [`Self::prepare`] and fed nothing since.
+    ///
+    /// `prepare` is idempotent, so the readers' loops, which call it
+    /// to learn whether input is needed, need not pay for it twice per
+    /// event.
+    pub(crate) fn next_prepared(
+        &mut self,
+    ) -> Result<Option<BorrowedEvent<'_>>> {
         if let Some(pending) = self.pending_end.take() {
             return Ok(Some(pending.into_event()));
         }
-        self.prepare()?;
         if !self.ready() {
             return Ok(None);
         }

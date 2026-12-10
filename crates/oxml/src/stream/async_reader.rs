@@ -128,7 +128,7 @@ impl<'e, R: tokio::io::AsyncBufRead + Unpin> AsyncReader<'e, R> {
         #[cfg(feature = "tracing")]
         let _span =
             tracing::trace_span!("oxml.stream.async_next_event").entered();
-        Ok(self.core.next_event()?.map(BorrowedEvent::into_owned))
+        Ok(self.core.next_prepared()?.map(BorrowedEvent::into_owned))
     }
 
     /// The document offset of the next construct: where the scanner

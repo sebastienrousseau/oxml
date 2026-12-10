@@ -275,7 +275,7 @@ impl<'e, S: Source> Reader<'e, S> {
                 break;
             }
         }
-        self.core.next_event()
+        self.core.next_prepared()
     }
 
     /// The document offset of the next construct: where the scanner
