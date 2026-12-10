@@ -37,10 +37,10 @@ fn migration_from_quick_xml_md_line_55() {
     assert_eq!(titles, ["Dune", "Germinal"]);
 }
 
-/// From `doc/MIGRATION-FROM-ROXMLTREE.md`, line 53.
+/// From `doc/MIGRATION-FROM-ROXMLTREE.md`, line 54.
 #[rustfmt::skip]
 #[test]
-fn migration_from_roxmltree_md_line_53() {
+fn migration_from_roxmltree_md_line_54() {
     use oxml::parse;
 
     let doc = parse("<r><a/></r>").unwrap();
@@ -49,10 +49,10 @@ fn migration_from_roxmltree_md_line_53() {
     assert_eq!(doc.children(root).len(), 1);
 }
 
-/// From `doc/MIGRATION-FROM-ROXMLTREE.md`, line 66.
+/// From `doc/MIGRATION-FROM-ROXMLTREE.md`, line 67.
 #[rustfmt::skip]
 #[test]
-fn migration_from_roxmltree_md_line_66() {
+fn migration_from_roxmltree_md_line_67() {
     use oxml::parse;
 
     let doc = parse("<p>a<em>b</em>c</p>").unwrap();
@@ -61,10 +61,10 @@ fn migration_from_roxmltree_md_line_66() {
     assert_eq!(doc.text(p), "abc");
 }
 
-/// From `doc/MIGRATION-FROM-ROXMLTREE.md`, line 84.
+/// From `doc/MIGRATION-FROM-ROXMLTREE.md`, line 85.
 #[rustfmt::skip]
 #[test]
-fn migration_from_roxmltree_md_line_84() {
+fn migration_from_roxmltree_md_line_85() {
     use oxml::{XPath, parse};
 
     let doc = parse(r#"<r><a href="one"/><a href="two"/></r>"#).unwrap();

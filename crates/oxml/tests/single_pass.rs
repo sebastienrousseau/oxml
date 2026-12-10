@@ -197,15 +197,18 @@ fn invalid_utf8_is_refused_at_the_offending_byte() {
     doc.extend_from_slice(b"\xFF</a>");
     let e = parse_bytes(&doc).expect_err("not UTF-8");
     assert_eq!(e.offset, 8, "{e:?}");
-    let failed = match Reader::from_reader(&doc[..]) {
-        Err(_) => true,
-        Ok(mut reader) => loop {
-            match reader.next_event() {
-                Err(_) => break true,
-                Ok(None) => break false,
-                Ok(Some(_)) => {}
-            }
-        },
-    };
-    assert!(failed, "the reader refuses it too");
+    #[cfg(feature = "std")]
+    {
+        let failed = match Reader::from_reader(&doc[..]) {
+            Err(_) => true,
+            Ok(mut reader) => loop {
+                match reader.next_event() {
+                    Err(_) => break true,
+                    Ok(None) => break false,
+                    Ok(Some(_)) => {}
+                }
+            },
+        };
+        assert!(failed, "the reader refuses it too");
+    }
 }
