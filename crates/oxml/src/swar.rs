@@ -362,8 +362,21 @@ mod tests {
         )
     }
 
+    /// Miri runs these too, where 2,000 cases would take hours and
+    /// isolation forbids the `getcwd` that regression files need.
+    fn config() -> ProptestConfig {
+        if cfg!(miri) {
+            ProptestConfig {
+                failure_persistence: None,
+                ..ProptestConfig::with_cases(4)
+            }
+        } else {
+            ProptestConfig::with_cases(2_000)
+        }
+    }
+
     proptest! {
-        #![proptest_config(ProptestConfig::with_cases(2_000))]
+        #![proptest_config(config())]
 
         #[test]
         fn normalising_matches_the_character_loop(text in arbitrary_text()) {
