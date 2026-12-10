@@ -909,7 +909,7 @@ cargo +nightly fuzz run dtd_grammar -- -max_total_time=180
 - **State:** PARTIAL (VERIFIED 2026-12-08: GHSA-ccjf-58vf-f66c published 20:01:55 UTC, severity high, CWE-407, CWE-674 and CWE-776, affected `>= 0.0.4, <= 0.0.20`, patched 0.0.21; publishing deleted the temporary private fork. oxml 0.0.21 on crates.io 20:00:55 UTC, GitHub release with checksums, SBOM and provenance 20:01:29 UTC; signed tag on `1afd3e0`, the workstation key added to `.github/allowed_signers` by PR #119. CVE requested, no ID yet; rustsec/advisory-db#3732 open. Not done: the six satellites and the site, ssg's bump (the owner chose not to do it now), Kani proofs, the `SECURITY.md` support period)
 - **Problem:** F69 and F70 were live in a published release; F89 (no Kani); no published support period for CRA evidence.
 - **Change:** disclosure through a GitHub security advisory and a RUSTSEC request; the family releases in lockstep; Kani harnesses for `Budget::charge` (no overflow, monotone) and for the entity depth counter, run weekly; `SECURITY.md` states a support period (the latest 0.0.x line).
-- **Files:** `SECURITY.md`, Kani harnesses for `limits.rs` and `dtd.rs`, a weekly workflow in `.github/workflows/`.
+- **Files:** `SECURITY.md`, Kani harnesses for `limits.rs` and `dtd.rs`, a weekly workflow in `.github/workflows/`. As built: no `Budget` type lives in `limits.rs`; the doctype and parameter-entity budgets of `dtd.rs` charge through `limits::charge` and the `ATTLIST` default walk checks depth through `limits::enter_entity` (`crates/oxml/src/limits/proofs.rs`), and `XPath`'s `Budget::charge` is proved in `crates/oxml/src/xpath/budget/proofs.rs`; `.github/workflows/kani.yml`. `parser.rs` still checks entity depth in place.
 - **Interface:** none.
 
 ```sh

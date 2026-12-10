@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+# Kani proofs (WP-SEC6, doc/TESTING.md): the budget and entity-depth
+# arithmetic every limit in `Limits` relies on is proved for every
+# input, not sampled. Runs weekly, by hand, and on a pull request that
+# touches the code under proof or the harnesses.
+#
+# Kani is installed with `cargo install --locked` at a pinned version,
+# as cargo-audit is in security.yml, rather than through
+# model-checking/kani-github-action: that action installs Rust with
+# `dtolnay/rust-toolchain@stable`, an unpinned ref inside a composite
+# action, which pinning the action by SHA does not reach.
+
+name: Kani
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+  # No `branches:` filter, as in ci.yml, so a stacked pull request
+  # still gets the check.
+  pull_request:
+    branches: ['**']
+    paths:
+      - Cargo.toml
+      - crates/oxml/src/limits.rs
+      - crates/oxml/src/limits/**
+      - crates/oxml/src/dtd.rs
+      - crates/oxml/src/xpath/budget.rs
+      - crates/oxml/src/xpath/budget/**
+      - .github/workflows/kani.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kani-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kani:
+    name: cargo kani
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      KANI_VERSION: 0.68.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: 1.98.0
+      - name: Install Kani
+        # `cargo kani setup` fetches the toolchain this Kani release was
+        # built against; the version pin fixes which one.
+        run: |
+          cargo install kani-verifier --version "$KANI_VERSION" --locked
+          cargo kani setup
+      - name: Prove
+        run: cargo kani -p oxml
