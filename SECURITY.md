@@ -64,10 +64,14 @@ DTD nesting is bounded separately by `Limits::max_dtd_depth`.
 **Memory and CPU.** Attribute count and size, name length, node count,
 text size, DTD size and parameter-entity expansion are each bounded by
 a field of `Limits`. Default source and decoded document sizes are
-unbounded; `Limits::strict()` caps each at 8 MiB. Untrusted XPath
-evaluation additionally requires `EvalContext::with_limits`; legacy
-evaluation remains unbounded. Host concurrency and stack budgets are
-the caller's responsibility.
+unbounded; `Limits::strict()` caps each at 8 MiB. Since 0.0.22 the
+fallible XPath entry points (`XPath::evaluate_with`,
+`Document::xpath_one`, `Document::xpath_all`) are bounded by the
+default `EvalLimits`; `EvalContext::with_limits` sets other bounds. The
+infallible `XPath::evaluate` and `XPath::evaluate_from` stay unbounded,
+because they cannot report a limit, so untrusted expressions belong on
+the fallible ones. Host concurrency and stack budgets are the caller's
+responsibility.
 
 **Memory safety.** `#![forbid(unsafe_code)]`, checked by CI, so the
 crate contains no unsafe blocks. Dependencies and the Rust runtime
