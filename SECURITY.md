@@ -26,7 +26,7 @@ From 1.0 this section will add a support period for the previous minor
 release as well.
 
 How to check that a release is the one this repository built:
-[doc/VERIFYING.md](doc/VERIFYING.md).
+[docs/VERIFYING.md](docs/VERIFYING.md).
 
 ## Reporting a vulnerability
 
@@ -40,7 +40,7 @@ credited in the advisory unless you ask not to be.
 ## Threat model
 
 The full model, with what is refused, what is bounded and what is
-not protected against, is [doc/SECURITY-MODEL.md](doc/SECURITY-MODEL.md).
+not protected against, is [docs/SECURITY-MODEL.md](docs/SECURITY-MODEL.md).
 The short version:
 
 **Assumed:** the document is hostile. **Not assumed:** the caller is.

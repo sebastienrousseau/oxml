@@ -438,7 +438,7 @@ mod less_than_via_entity {
         // Content may contain an entity whose text has a `<`; it is
         // only attribute values the rule covers. oxml substitutes it as
         // text rather than parsing it as markup -- see the note in
-        // doc/CONFORMANCE.md.
+        // docs/CONFORMANCE.md.
         let source = r#"<!DOCTYPE r [<!ENTITY w "plain">]><r>&w;</r>"#;
         let doc = parse(source).expect("well-formed");
         assert_eq!(doc.text(doc.root()), "plain");

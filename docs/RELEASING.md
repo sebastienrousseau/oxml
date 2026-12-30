@@ -83,7 +83,7 @@ which refuses to continue unless:
 - the tag matches `Cargo.toml`;
 - the tag is an annotated tag signed by a key listed in
   `.github/allowed_signers`, with the message `oxml vX.Y.Z`;
-- `doc/release-notes/X.Y.Z.md` exists and has a `## Highlights`
+- `docs/release-notes/X.Y.Z.md` exists and has a `## Highlights`
   section.
 
 It then publishes through crates.io **Trusted Publishing**: the

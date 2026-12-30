@@ -9,12 +9,12 @@ which.
 
 The reference is
 [noyalib](https://github.com/sebastienrousseau/noyalib), measured on
-2026-08-23: a 1,633-line README, 50 files under `doc/`, 82 examples,
+2026-08-23: a 1,633-line README, 50 files under `docs/`, 82 examples,
 16 benchmarks.
 
 ## Measured starting point
 
-| Repo | README | doc/ | examples | benches |
+| Repo | README | docs/ | examples | benches |
 |---|---|---|---|---|
 | **noyalib** (reference) | **1,633** | **50** | **82** | **16** |
 | oxml | 515 | 0 | 1 | 2 |
@@ -49,10 +49,10 @@ never silently.
 17. `## FAQ`
 18. `## Contributing`, `## Licence`, `## Acknowledgements`
 
-## `doc/` layout
+## `docs/` layout
 
 ```text
-doc/
+docs/
 ├── ARCHITECTURE.md          how it works, and why it is shaped this way
 ├── BENCHMARKS.md            method, machine, numbers, how to reproduce
 ├── COMPARISON.md            against libxml2, quick-xml, roxmltree, …
@@ -69,8 +69,8 @@ doc/
 └── release-notes/           per-version notes
 ```
 
-`doc/` holds what belongs in version control and does **not** duplicate
-rustdoc. Rustdoc documents the API; `doc/` documents the decisions.
+`docs/` holds what belongs in version control and does **not** duplicate
+rustdoc. Rustdoc documents the API; `docs/` documents the decisions.
 
 ## Examples
 

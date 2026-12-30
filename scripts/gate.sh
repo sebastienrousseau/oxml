@@ -75,6 +75,7 @@ step "no_std audit"   ./scripts/check-no-std.sh
 step "conformance"    env OXML_REQUIRE_SUITE=1 \
   cargo "+$TOOLCHAIN" test -p oxml-conformance --release
 step "rustdoc"        env RUSTDOCFLAGS="-D warnings" cargo "+$TOOLCHAIN" doc --no-deps -p oxml --all-features
+step "README template" python3 scripts/check-readme.py
 step "READMEs match"  ./scripts/check-readmes-match.sh
 # The version the CI action bundles (see the `markdown` job in ci.yml).
 step "Markdown lint"  npx --yes markdownlint-cli2@0.24.2
@@ -123,6 +124,12 @@ step "complexity ratchet" python3 scripts/check-complexity.py
 # Every source file carries an SPDX header whose licences have texts in
 # LICENSES/ (an in-house stand-in for `reuse lint`).
 step "SPDX headers"   python3 scripts/check-spdx.py
+# Third-party crates, actions, images and tools: the set only shrinks.
+step "dependency baseline" python3 scripts/dependency-gate.py
+# A break has to be announced in the CHANGELOG.
+step "API breakage"   env RUSTUP_TOOLCHAIN="$TOOLCHAIN" bash scripts/check-api.sh
+step "reproducible build" env RUSTUP_TOOLCHAIN="$TOOLCHAIN" bash scripts/reproducible.sh
+step "README snippets" env RUSTUP_TOOLCHAIN="$TOOLCHAIN" python3 scripts/test-readme-snippets.py
 
 step "MSRV $MSRV" env RUSTUP_TOOLCHAIN="$MSRV" cargo build --workspace --all-features
 

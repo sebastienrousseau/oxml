@@ -16,8 +16,9 @@ Everything CI checks can be run locally, and one script runs all of it.
 - The W3C conformance suite, downloaded and verified, never vendored:
   `cargo run -p oxml-conformance --bin download`.
 
-Or open the repository in the [dev container](.devcontainer/), which
-installs all of this.
+Or open the repository in the [dev container](.devcontainer/): the
+compilers and Node are in the image, and
+`bash .devcontainer/setup.sh` adds the tools only the gate needs.
 
 ## The gate
 
@@ -31,8 +32,9 @@ formatting (crate and fuzz), clippy with `-D warnings`, the test suite
 in every feature combination, the fuzz seed replay, the `no_std` builds
 and audit, the W3C conformance ratchet, rustdoc with `-D warnings`,
 README and Markdown checks, generated doc tests, examples, the published
-figures, package claims, the complexity ratchet, SPDX headers and the
-MSRV build.
+figures, package claims, the complexity ratchet, SPDX headers, the
+dependency baseline, the API breakage check, two builds compared byte
+for byte, the README's install and Quick Start, and the MSRV build.
 
 ## Single checks
 

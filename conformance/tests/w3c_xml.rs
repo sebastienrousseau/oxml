@@ -96,10 +96,10 @@ fn no_input_in_the_suite_panics_the_parser() {
     assert!(panics.is_empty(), "these inputs panicked: {panics:?}");
 }
 
-/// The figures published in `doc/` must be the figures the suite
+/// The figures published in `docs/` must be the figures the suite
 /// actually produces.
 ///
-/// `doc/CONFORMANCE.md` carried a per-submission table from the 93.6%
+/// `docs/CONFORMANCE.md` carried a per-submission table from the 93.6%
 /// era long after the real rate was 98.6% — understating `xmltest` by
 /// eight points — and stated 98.6% in one paragraph and 93.6% in
 /// another, in the same file. Prose restating a measured number drifts
@@ -135,10 +135,10 @@ fn the_published_conformance_figures_are_current() {
 
     for (name, text) in [
         (
-            "doc/CONFORMANCE.md",
-            include_str!("../../doc/CONFORMANCE.md"),
+            "docs/CONFORMANCE.md",
+            include_str!("../../docs/CONFORMANCE.md"),
         ),
-        ("doc/TESTING.md", include_str!("../../doc/TESTING.md")),
+        ("docs/TESTING.md", include_str!("../../docs/TESTING.md")),
         // The harness's own README published 93.6% and a 163-failure
         // table for three releases after the figure reached 100%,
         // because only the two files above were checked.
@@ -154,7 +154,7 @@ fn the_published_conformance_figures_are_current() {
     // The pass rate appears in prose too, where it drifted before.
     let prose = format!("{} of 2,557 decided", counts.rate_text());
     assert!(
-        include_str!("../../doc/CONFORMANCE.md").contains(&prose),
-        "doc/CONFORMANCE.md does not state `{prose}` in prose"
+        include_str!("../../docs/CONFORMANCE.md").contains(&prose),
+        "docs/CONFORMANCE.md does not state `{prose}` in prose"
     );
 }

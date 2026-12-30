@@ -3,8 +3,9 @@
 # Benchmarks
 
 Method, machine, and how to reproduce. **This file deliberately
-publishes no absolute throughput figures yet** — no MB/s. The reason
-is below, and it is not modesty.
+publishes no absolute throughput figure**, no MB/s. That is decision
+D20 of the [plan](IMPLEMENTATION-PLAN.md) (2026-12-05), and the reason is
+below.
 
 It does publish **ratios** against `quick-xml` and `roxmltree`, which
 survive the conditions an absolute cannot. See

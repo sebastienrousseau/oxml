@@ -11,7 +11,7 @@ the compliance matrix). This repository checked its Markdown's links,
 the two READMEs' sameness and its `rust` code blocks, but not its
 structure, so a broken heading, an unlabelled code fence or a mixed
 list style went unnoticed. The first run found 33 issues in 15 files:
-unlabelled fences in `doc/`, missing or doubled blank lines around
+unlabelled fences in `docs/`, missing or doubled blank lines around
 README headings, a bare URL and a heading without a blank line in
 `conformance/README.md`, a code span with a leading space in the
 changelog, and release notes mixing `*` and `-` bullets.
