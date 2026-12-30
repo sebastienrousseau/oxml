@@ -433,7 +433,7 @@ pub(crate) fn check_bytes(
 ///
 /// The doctype and parameter-entity budgets both charge through here;
 /// `cargo kani` proves these properties for every input
-/// (`limits/proofs.rs`, `doc/TESTING.md`).
+/// (`limits/proofs.rs`, `docs/TESTING.md`).
 pub(crate) fn charge(spent: &mut usize, max: usize, amount: usize) -> bool {
     *spent = spent.saturating_add(amount);
     *spent <= max

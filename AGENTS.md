@@ -12,7 +12,7 @@ before anyone looks.
 1. **The document is hostile; the caller is not.** Every resource a
    document can make the parser spend has a limit in `Limits`, and a
    new code path that spends one must charge it. The threat model is
-   [doc/SECURITY-MODEL.md](doc/SECURITY-MODEL.md).
+   [docs/SECURITY-MODEL.md](docs/SECURITY-MODEL.md).
 2. **No unsafe code.** The crate is `#![forbid(unsafe_code)]`.
 3. **`no_std` stays `no_std`.** The core builds with `alloc` only;
    `std` items sit behind the `std` feature.

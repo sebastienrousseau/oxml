@@ -7,7 +7,7 @@
 //! entity or an external DTD subset names a *location*, and resolving
 //! that location is the caller's decision -- they have the permission
 //! model, the user, and the context to make it. See
-//! [ADR 0003](https://github.com/sebastienrousseau/oxml/blob/main/doc/adr/0003-no-external-entities.md).
+//! [ADR 0003](https://github.com/sebastienrousseau/oxml/blob/main/docs/adr/0003-no-external-entities.md).
 //!
 //! Without a source, an external reference expands to nothing and the
 //! declarations in an external subset are unknown, which is what

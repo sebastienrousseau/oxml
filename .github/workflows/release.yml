@@ -81,7 +81,7 @@ jobs:
       # say what the version means for a user.
       - name: Release notes must exist
         run: |
-          notes="doc/release-notes/${GITHUB_REF_NAME#v}.md"
+          notes="docs/release-notes/${GITHUB_REF_NAME#v}.md"
           [ -f "$notes" ] || { echo "::error::$notes is missing"; exit 1; }
           grep -q '^## Highlights' "$notes" \
             || { echo "::error::$notes has no '## Highlights' section"; exit 1; }
@@ -161,7 +161,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: 1.98.0
-      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
         with:
           tool: cargo-cyclonedx@0.5.10
 
@@ -208,7 +208,7 @@ jobs:
           cp "$BUNDLE" "dist/oxml-$v.sigstore.json"
           jq -ce .dsseEnvelope "$BUNDLE" > "dist/oxml-$v.intoto.jsonl"
 
-      # The page: hand-written highlights from doc/release-notes, the
+      # The page: hand-written highlights from docs/release-notes, the
       # generated pull-request list, and the checksums block, in the
       # format every repository in the family uses.
       - name: Compose the release page
@@ -216,7 +216,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${{ needs.preflight.outputs.version }}"
-          notes="doc/release-notes/$v.md"
+          notes="docs/release-notes/$v.md"
           prev="$(git tag --sort=-v:refname | grep -v "^$GITHUB_REF_NAME$" | head -1)"
           {
             awk '/^## Highlights/{printing=1} printing && /^## / && !/^## Highlights/{exit} printing{print}' "$notes"

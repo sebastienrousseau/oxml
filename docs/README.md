@@ -2,7 +2,7 @@
 
 # Documentation
 
-`doc/` documents the **decisions**. The
+`docs/` documents the **decisions**. The
 [rustdoc](https://docs.rs/oxml) documents the **API**, and the two do
 not duplicate each other.
 

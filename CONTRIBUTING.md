@@ -24,7 +24,7 @@ If none of them appeal, opening an issue to ask is fine.
   sufficient.
 - **No new dependency without the maintainer's approval.** Any kind,
   runtime, development or CI tool, needs it by name, recorded in
-  [`doc/adr/`](doc/adr/README.md) (markdownlint-cli2, a CI-only tool,
+  [`docs/adr/`](docs/adr/README.md) (markdownlint-cli2, a CI-only tool,
   is the first: ADR 0009).
 - **Benchmarks back performance claims.** If a change is described as
   faster, the pull request should say by how much, measured.

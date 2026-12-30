@@ -1763,7 +1763,7 @@ impl<'a> Parser<'a> {
     /// quantified here: the machine available while this was written
     /// measured the same benchmark between 1.45 and 3.76 ms in one
     /// state, so no honest before-and-after could be taken. See
-    /// `doc/BENCHMARKS.md` for why an absolute figure is not published.
+    /// `docs/BENCHMARKS.md` for why an absolute figure is not published.
     ///
     /// Memoising by entity name is the obvious fix and is **not**
     /// obviously sound: validity depends on the namespace bindings in

@@ -2,7 +2,7 @@
 
 # Roadmap
 
-> **Superseded on 2026-12-04** by [oxml Implementation Plan](../docs/IMPLEMENTATION-PLAN.md).
+> **Superseded on 2026-12-04** by [oxml Implementation Plan](IMPLEMENTATION-PLAN.md).
 > Kept until 2027-03-04 for links; do not act on it.
 
 Where the 10/10 plan stands. The sections from [Scorecard](#scorecard)
@@ -61,7 +61,7 @@ one is listed as not done, however close it feels.
 | Allocations per node | ≤2 | **0.01** | ✅ |
 | Throughput | <100 ms at load | **Ratios measured, absolute still not** — `benches/comparison.rs` reports 0.29× `quick-xml` (events) and 0.95× `roxmltree` (tree) on x86_64 since WP-PERF1 (0.089× and 0.319× on aarch64 before it), stable to 3–5% under 10 CPU hogs and gated at 15%. MB/s still needs a quiet machine; `scripts/record-throughput.sh` refuses above 0.20 load per core and has never yet been able to record | 🟡 |
 | XPath 1.0 | Complete | **All 13 axes and all 27 functions**, namespaces resolved | ✅ |
-| Documentation | House style, all 6 crates | READMEs, `doc/`, examples, FAQs across all six | ✅ |
+| Documentation | House style, all 6 crates | READMEs, `docs/`, examples, FAQs across all six | ✅ |
 | Streaming | An entry point | **`stream::Reader`**, same scanner as the tree parser. `new` holds 89% less at peak; `from_reader` holds a bounded 34,722 bytes whatever the document's size | ✅ |
 
 ## Done
@@ -103,7 +103,7 @@ ceiling by a test.
 checkable: README doctests, a check that the two README copies match, a
 test that parses the limits table out of the README and compares it to
 the code, a check that every public function is called by an example,
-and every code block under `doc/` compiled as a test.
+and every code block under `docs/` compiled as a test.
 
 ## Next
 
@@ -133,7 +133,7 @@ measurement.
 This needs a quiet machine, not more code. Until then the performance
 claim rests entirely on the allocation count, which is a proxy.
 
-`doc/BENCHMARKS.md` states the method and the conditions a figure must
+`docs/BENCHMARKS.md` states the method and the conditions a figure must
 carry.
 
 ### 2. Conformance — done
@@ -245,7 +245,7 @@ decided (91.2% coverage of 39,420)**.
 The figure this section originally quoted — 95.6% — was itself wrong,
 which is the point. So was the coverage, and so was the stated test
 count. The check that was meant to catch exactly this read `README.md`
-alone and never opened `doc/TESTING.md`, where all three sat stale.
+alone and never opened `docs/TESTING.md`, where all three sat stale.
 
 This was the same shape as the defects found in `oxml` this cycle: a
 number that looks measured and is not checked. Twice over — the check
@@ -304,7 +304,7 @@ Shipped since the release, none of it planned here beforehand:
 | CodeQL | `SAST` scored 0 everywhere; trialled on `oxml` before being copied, because Rust support is recent |
 | Fuzzing | `oxml-cli`, `oxml-mcp` and `oxml-lsp` gained their own targets — 18.7M executions, no crashes |
 | DCO | adopted and **enforced**; the check caught three of its own author's stale-base branches on day one |
-| Governance | `GOVERNANCE.md` and `doc/ASSURANCE-CASE.md`, both stating what the project does *not* claim |
+| Governance | `GOVERNANCE.md` and `docs/ASSURANCE-CASE.md`, both stating what the project does *not* claim |
 
 The four OpenSSF criteria still Unmet — two unassociated contributors,
 a bus factor above one, two-person review, and an independent security

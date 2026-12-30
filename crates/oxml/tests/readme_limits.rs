@@ -239,7 +239,7 @@ fn the_readme_benchmark_table_matches_the_benches() {
 
 /// The README must not publish an absolute timing.
 ///
-/// `doc/BENCHMARKS.md` sets the rule — no figure without its machine,
+/// `docs/BENCHMARKS.md` sets the rule — no figure without its machine,
 /// toolchain, load average and confidence interval — and the README
 /// was breaking it with six bare numbers, measured under conditions
 /// nobody recorded.

@@ -18,7 +18,7 @@
   <a href="https://lib.rs/crates/oxml"><img src="https://img.shields.io/badge/lib.rs-oxml-orange.svg?style=for-the-badge" alt="lib.rs" height="28" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/sebastienrousseau/oxml"><img src="https://img.shields.io/ossf-scorecard/github.com/sebastienrousseau/oxml?style=for-the-badge&label=OpenSSF%20Scorecard&logo=openssf" alt="OpenSSF Scorecard" height="28" /></a>
   <a href="https://github.com/sebastienrousseau/oxml/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0%20OR%20MIT-blue.svg?style=for-the-badge" alt="License: Apache-2.0 OR MIT" height="28" /></a>
-  <a href="https://github.com/sebastienrousseau/oxml/blob/main/doc/MSRV-AND-DEPRECATION.md"><img src="https://img.shields.io/badge/rust-1.89.0%2B-93450a.svg?style=for-the-badge&logo=rust" alt="Rust 1.89.0 or later" height="28" /></a>
+  <a href="https://github.com/sebastienrousseau/oxml/blob/main/docs/MSRV-AND-DEPRECATION.md"><img src="https://img.shields.io/badge/rust-1.89.0%2B-93450a.svg?style=for-the-badge&logo=rust" alt="Rust 1.89.0 or later" height="28" /></a>
   <a href="https://www.bestpractices.dev/projects/14278"><img src="https://img.shields.io/cii/level/14278?style=for-the-badge&label=OpenSSF%20Best%20Practices&logo=openssf" alt="OpenSSF Best Practices" height="28" /></a>
 </p>
 
@@ -82,6 +82,9 @@ cd oxml
 cargo test
 ```
 
+[Repology](https://repology.org/project/rust:oxml/versions) tracks which
+distributions ship oxml.
+
 ---
 
 ## Requirements
@@ -89,12 +92,20 @@ cargo test
 - **Rust 1.89.0 or later** (`rust-version` in `Cargo.toml`). CI builds
   the whole workspace on exactly 1.89.0 on every push; raising it is a
   breaking change and appears in the changelog. See
-  [`doc/MSRV-AND-DEPRECATION.md`](https://github.com/sebastienrousseau/oxml/blob/main/doc/MSRV-AND-DEPRECATION.md).
+  [`docs/MSRV-AND-DEPRECATION.md`](https://github.com/sebastienrousseau/oxml/blob/main/docs/MSRV-AND-DEPRECATION.md).
 - **Platforms:** CI tests on Linux, macOS and Windows. With default
   features off the crate is `no_std` over `alloc`, and CI builds it for
   bare-metal targets.
 - **No runtime dependencies to install.** oxml performs no I/O of its
   own and never fetches an external entity.
+
+Which Rust version does what:
+
+| Toolchain | Version | Used for |
+| :--- | :--- | :--- |
+| Minimum | 1.89.0 (`rust-version` in `Cargo.toml`) | The oldest that builds the workspace; the MSRV job in CI builds on exactly it |
+| Development | 1.98.0 (`rust-toolchain.toml`) | Every other check, in CI and in `scripts/gate.sh` |
+| Nightly | 2026-10-13 | Fuzzing and branch coverage only; never needed to build |
 
 ---
 
@@ -282,7 +293,7 @@ subsets](#external-entities-and-subsets) — and never fetched.
 
 Download figures from crates.io, August 2026.
 
-See [`doc/COMPARISON.md`](https://github.com/sebastienrousseau/oxml/blob/main/doc/COMPARISON.md) for the evidence and complete matrix.
+See [`docs/COMPARISON.md`](https://github.com/sebastienrousseau/oxml/blob/main/docs/COMPARISON.md) for the evidence and complete matrix.
 
 ### Why this approach?
 
@@ -395,7 +406,7 @@ cargo bench
 machine on the same day measured 14.7 MB/s and 123.1 MB/s, the
 difference being a load average above 30 on six cores. An 8× spread
 means any number in that range is truthful and none is informative, so
-[`doc/BENCHMARKS.md`](https://github.com/sebastienrousseau/oxml/blob/main/doc/BENCHMARKS.md)
+[`docs/BENCHMARKS.md`](https://github.com/sebastienrousseau/oxml/blob/main/docs/BENCHMARKS.md)
 states the method and the conditions a figure must carry, and this
 table says what each benchmark isolates.
 
@@ -436,7 +447,7 @@ implementation deduplicated each step's results with a linear
 improvement with identical results. The benchmark was written before
 the optimisation, not after it.
 
-See [`doc/BENCHMARKS.md`](https://github.com/sebastienrousseau/oxml/blob/main/doc/BENCHMARKS.md) for methodology and full results.
+See [`docs/BENCHMARKS.md`](https://github.com/sebastienrousseau/oxml/blob/main/docs/BENCHMARKS.md) for methodology and full results.
 
 ---
 
@@ -1059,7 +1070,7 @@ In summary:
 No, and the README will say so until it is. Measured against each on
 the job it actually does, on the same 855 KB document (x86_64, the
 median of seven paired runs; the conditions are in
-[doc/BENCHMARKS.md](https://github.com/sebastienrousseau/oxml/blob/main/doc/BENCHMARKS.md)):
+[docs/BENCHMARKS.md](https://github.com/sebastienrousseau/oxml/blob/main/docs/BENCHMARKS.md)):
 
 | | oxml | reference | ratio |
 |---|---|---|---|
@@ -1090,7 +1101,7 @@ implementation against its reference back to back and takes the
 *fastest* run of each — the sample contention perturbed least. With
 ten CPU hogs competing on a six-core machine the ratios moved by 3%
 and 5%, while a median-based estimate of the same data halved. See
-[doc/BENCHMARKS.md](https://github.com/sebastienrousseau/oxml/blob/main/doc/BENCHMARKS.md).
+[docs/BENCHMARKS.md](https://github.com/sebastienrousseau/oxml/blob/main/docs/BENCHMARKS.md).
 
 #### Can it stream?
 
@@ -1326,7 +1337,7 @@ vulnerability.
   `#[deprecated]` naming its replacement and keeps working for at least
   one minor release.
 
-Full policy: [`doc/MSRV-AND-DEPRECATION.md`](https://github.com/sebastienrousseau/oxml/blob/main/doc/MSRV-AND-DEPRECATION.md).
+Full policy: [`docs/MSRV-AND-DEPRECATION.md`](https://github.com/sebastienrousseau/oxml/blob/main/docs/MSRV-AND-DEPRECATION.md).
 
 ---
 

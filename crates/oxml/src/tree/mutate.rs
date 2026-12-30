@@ -10,7 +10,7 @@
 //! can write. The first mutation API checked only the first, so a
 //! caller could build a document that serialised to something the
 //! parser refused and find out on the round trip. See
-//! `doc/adr/0008-generational-slots-and-block-relocation.md`.
+//! `docs/adr/0008-generational-slots-and-block-relocation.md`.
 
 use alloc::vec::Vec;
 

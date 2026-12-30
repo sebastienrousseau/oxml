@@ -449,7 +449,7 @@ fn group(name: &str, input: &str, arms: &[Arm], check: bool) -> bool {
     // figure normally needs a quiet machine -- the same binary
     // measured 14.7 and 123.1 MB/s here on one day -- but that is a
     // property of the *estimator*, not of absolutes. See
-    // `doc/BENCHMARKS.md`.
+    // `docs/BENCHMARKS.md`.
     let mb = |secs: f64| input.len() as f64 / secs / 1_000_000.0;
     println!(
         "\n{name}  ({} KB, vs {} at {:.2} ms = {:.0} MB/s)",

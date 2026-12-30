@@ -6,7 +6,7 @@
 //! Compiled only under `cargo kani` (`cfg(kani)`), so they add nothing
 //! to a normal, `no_std` or documentation build. Each harness covers
 //! every value of its `usize` inputs, not a sample; see
-//! `doc/TESTING.md` for how to run them.
+//! `docs/TESTING.md` for how to run them.
 
 use super::{Limits, charge, check_bytes, enter_entity};
 use crate::ErrorKind;

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
-# Kani proofs (WP-SEC6, doc/TESTING.md): the budget and entity-depth
+# Kani proofs (WP-SEC6, docs/TESTING.md): the budget and entity-depth
 # arithmetic every limit in `Limits` relies on is proved for every
 # input, not sampled. Runs weekly, by hand, and on a pull request that
 # touches the code under proof or the harnesses.

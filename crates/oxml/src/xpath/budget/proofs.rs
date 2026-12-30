@@ -4,7 +4,7 @@
 //! Kani proofs for [`Budget::charge`] and [`Budget::string`], the
 //! reservations every bounded `XPath` evaluation makes.
 //!
-//! Compiled only under `cargo kani`; see `doc/TESTING.md`.
+//! Compiled only under `cargo kani`; see `docs/TESTING.md`.
 
 use core::cell::Cell;
 

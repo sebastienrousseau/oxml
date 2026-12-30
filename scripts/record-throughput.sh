@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 # ---------------------------------------------------------------
 # Record a throughput figure, or refuse to.
 #
-# doc/BENCHMARKS.md: a published figure carries its machine, its
+# docs/BENCHMARKS.md: a published figure carries its machine, its
 # toolchain, its load average and criterion's confidence interval,
 # because the same binary measured 14.7 and 123.1 MB/s on this machine
 # on one day. The difference was load.
@@ -55,7 +55,7 @@ cargo bench --bench throughput -- --noplot
 
 cat <<MSG
 
-Recorded above. To publish, copy into doc/BENCHMARKS.md *with* the
+Recorded above. To publish, copy into docs/BENCHMARKS.md *with* the
 machine, toolchain, load average and criterion's confidence interval
 shown here. A delta inside the interval is not a result.
 MSG

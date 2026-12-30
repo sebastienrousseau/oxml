@@ -21,7 +21,7 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
   the `XPath` evaluation budget takes exactly what it charges or
   nothing; and that the node and byte checks refuse exactly what they
   should. They run weekly in `.github/workflows/kani.yml`; see
-  `doc/TESTING.md`. No library behaviour changes: the `ATTLIST`
+  `docs/TESTING.md`. No library behaviour changes: the `ATTLIST`
   default walk now checks its depth through the proved
   `enter_entity`, with the same boundary.
 
@@ -55,6 +55,28 @@ the `0.0.x` line; `0.1.0` follows `0.0.999`.
   allocated for each element with an attribute. 2.13 is the floor for
   owned events, which own their names and text. `tests/allocations.rs`
   holds both figures to new ceilings.
+
+### Repository
+
+- **The documentation moved from `doc/` to `docs/`.** A link to a file
+  under `doc/` on GitHub needs the new path.
+- `scripts/dependency-gate.py`, in the gate and CI: third-party crates,
+  actions, images and tools may only go down from
+  `scripts/dependency-baseline.json`. `docs/DEPENDENCIES.md` gives the
+  reason for each direct crate.
+- `taiki-e/install-action` 2.91.10, and the shared documentation workflow
+  names the release it is pinned to, v0.0.8.
+- An API break now fails CI unless this file announces it as
+  **Breaking**. The check used to report and carry on
+  ([ADR 0011](docs/adr/0011-l3-with-what-we-have.md)).
+- CI builds the crate twice and compares the bytes, runs the README's
+  install and Quick Start, and builds the development container, which
+  is now one Dockerfile on a pinned image.
+- CI checks `README.md` against the portfolio's README template, as the
+  other members already did (`scripts/check-readme.py`).
+- `docs/IMPLEMENTATION-PLAN.md` follows the current plan template, and
+  [ADR 0012](docs/adr/0012-family-plan-decisions.md) records the family's
+  decisions behind it.
 
 ## [0.0.22] - 2026-12-09
 

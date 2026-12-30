@@ -21,3 +21,5 @@ turned out to be wrong is the useful part.
 | [0008](0008-generational-slots-and-block-relocation.md) | A mutable arena: generational slots and relocating blocks | Accepted; supersedes the "no mutation" consequence of 0001 |
 | [0009](0009-markdownlint-cli2.md) | Lint Markdown with markdownlint-cli2 | Accepted |
 | [0010](0010-publish-scorecard.md) | Publish the OpenSSF Scorecard score | Accepted; supersedes the non-publishing Scorecard setup of 0.0.11 |
+| [0011](0011-l3-with-what-we-have.md) | Meet L3 with what the repository already has | Proposed; accepted when the maintainer merges it |
+| [0012](0012-family-plan-decisions.md) | The decisions behind the family plan, in one place | Proposed; accepted when the maintainer merges it |

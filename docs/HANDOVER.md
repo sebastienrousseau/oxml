@@ -82,7 +82,7 @@ parser recursion (process abort), a quadratic entity blowup (100 MB from
    claim no other Rust XML crate makes, and it is finished and unmerged.
 2. **Finish Phase 2**: ~800k allocations remain in text nodes and
    attribute values. Use the **owned-input** design in
-   `doc/HOUSE-STYLE.md`'s sibling notes — `Document` owns a `String` and
+   `docs/HOUSE-STYLE.md`'s sibling notes — `Document` owns a `String` and
    nodes hold `(start, len)` ranges — *not* a lifetime parameter. It
    gets the same win with no lifetime propagation and no awkward
    `parse_bytes` variant, at the cost of one memcpy (~0.44 ms against
@@ -92,9 +92,9 @@ parser recursion (process abort), a quadratic entity blowup (100 MB from
 4. **Streaming/index API** as a third entry point — a different tool,
    not a faster tree. `oxml-lsp` and `xmlschema` are single-pass and
    would use it.
-5. **Documentation to house style** — `doc/HOUSE-STYLE.md` on
+5. **Documentation to house style** — `docs/HOUSE-STYLE.md` on
    `feat/v0.0.4` is the checklist. `oxml` has its FAQ; five more to go,
-   plus `doc/` folders and examples. Do one repo completely before
+   plus `docs/` folders and examples. Do one repo completely before
    starting the next.
 
 ## Gotchas that will cost an hour each

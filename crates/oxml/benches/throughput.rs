@@ -10,7 +10,7 @@
 //! throughput directly.
 //!
 //! **A number from this file is not publishable on its own.** The rule
-//! in `doc/BENCHMARKS.md` is that a figure carries its machine,
+//! in `docs/BENCHMARKS.md` is that a figure carries its machine,
 //! toolchain, load average and confidence interval, because the same
 //! binary measured 14.7 and 123.1 MB/s on one machine on one day. Use
 //! `scripts/record-throughput.sh`, which refuses to record when the

@@ -17,7 +17,7 @@
 //! [`Document::append_element`], and [`Builder`] for the chainable
 //! form. The design -- generational slots, blocks that relocate with
 //! spare capacity -- is recorded in
-//! `doc/adr/0008-generational-slots-and-block-relocation.md`.
+//! `docs/adr/0008-generational-slots-and-block-relocation.md`.
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
@@ -327,7 +327,7 @@ pub struct Document {
     /// UTF-16 or ISO-8859-1 document has nothing to borrow *from* --
     /// the decoded string is a temporary the parser made -- so a
     /// lifetime parameter would serve one entry point and not the
-    /// other. See `doc/adr/0007-owned-strings-for-now.md`.
+    /// other. See `docs/adr/0007-owned-strings-for-now.md`.
     ///
     /// Text nodes, comments and attribute values are ranges into this
     /// rather than strings of their own, which is what took the
